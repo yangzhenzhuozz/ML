@@ -432,7 +432,7 @@ $$
 ### Sauer–Shelah 引理
 
 前面我们知道当样本数量超过VC维时，成长函数会小于 $2^n$，接下来的Sauer–Shelah 引理将会给出成长函数和 $2^n$ 的偏离程度，我在推导Sauer–Shelah 引理的同时加上一个具体例子方便理解。
-设 $A$ 是大小为 $n$ 的样本集合（$|A|=n$），$\mathcal{F}$ 是定义在 $A$ 上面的二分类序列集合，每个具体序列用 $\mathcal{f}$ 表示。如果我们把 $\mathcal{F}$ 限制在 $A$ 的子集 $S$（$S \subseteq A$）时，能得到全部的 $2^{|S|}$ 种不同序列，则称 $\mathcal{F}$ 能打散子集 $S$。设 $\mathcal{F}$ 能打散的最大子集大小为 $d$ （VC维为 $d$），则有
+设 $A$ 是大小为 $n$ 的样本集合（$|A|=n$），$\mathcal{F}$ 是定义在 $A$ 上面的二分类序列集合，每个具体序列用 $f$ 表示。如果我们把 $\mathcal{F}$ 限制在 $A$ 的子集 $S$（$S \subseteq A$）时，能得到全部的 $2^{|S|}$ 种不同序列，则称 $\mathcal{F}$ 能打散子集 $S$。设 $\mathcal{F}$ 能打散的最大子集大小为 $d$ （VC维为 $d$），则有
 
 $$
 |\mathcal{F}|\le \sum_{i=0}^d C_i^n
@@ -442,15 +442,128 @@ $$
 
 设 $A=\set{x_1,x_2,x_3}$ 的样本数量为3个，然后我们进行二分类之后，得到 $|\mathcal{F}|=5$，如下表
 
-| $\mathcal{F}$   | 序列      |
-| --------------- | --------- |
-| $\mathcal{f}_1$ | $(0,0,0)$ |
-| $\mathcal{f}_2$ | $(0,0,1)$ |
-| $\mathcal{f}_3$ | $(1,0,0)$ |
-| $\mathcal{f}_4$ | $(1,0,1)$ |
-| $\mathcal{f}_5$ | $(1,1,0)$ |
+| $\mathcal{F}$ | 序列      |
+| ------------- | --------- |
+| $f_1$         | $(1,0,0)$ |
+| $f_2$         | $(1,1,0)$ |
+| $f_3$         | $(1,0,1)$ |
+| $f_4$         | $(0,1,1)$ |
+| $f_5$         | $(1,1,1)$ |
 
-通过序列对集合的打散定义，我们可以看到 $\mathcal{F}$ 能分别打散 $\set{x_1}$、$\set{x_2}$、$\set{x_3}$，也能打散 $\set{x_1,x_3}$，而且这就是 $\mathcal{F}$ 能打散的全部子集了，所以 $\mathcal{F}$ 的VC维是2。
+通过序列对集合的打散定义，我们可以看到 $\mathcal{F}$ 能分别打散 $\set{x_1}$、$\set{x_2}$、$\set{x_3}$，而且这就是 $\mathcal{F}$ 能打散的全部子集了，所以 $\mathcal{F}$ 的VC维是1。
+
+**一、我们把集合 $\mathcal{F}$ 分成两类不相交子集**
+从A中任意拿掉一个样本 $x_i$，把剩下的 $n-1$ 个样本集合记为 $A'$，此时集合 $\mathcal{F}$ 中的 $f$ 在 $A'$ 的投影结果集合为 $\mathcal{F}'$ ，元素为 $f'$ ，此时有两种情况：
+
+1. $f'$ 在 $\mathcal{F}$ 中只出现过一次，我们把这种 $f'$ 对应的原始集合记为 $\mathcal{F}_1$
+    > 即 $\mathcal{F}_1=\set{(\mathcal{F}',0)}$ 或者 $\mathcal{F}_1=\set{(\mathcal{F}',1)}$
+2. $f'$ 在 $\mathcal{F}$ 中出现过两次，我们把这种 $f'$ 对应的原始集合记为 $\mathcal{F}_2$，$\mathcal{F}_2$ 中的 $x_i$ 总是成对出现的，所以数量总是偶数
+    > 即 $\mathcal{F}_2=\set{(\mathcal{F}',0),(\mathcal{F}',1)}$
+
+此时有
+
+$$
+\mathcal{F}=\mathcal{F}_1 \cup \mathcal{F}_2
+$$
+
+又因为 $\mathcal{F}_1$ 和 $\mathcal{F}_2$ 是两不相交的集合，则
+
+$$
+|\mathcal{F}|=|\mathcal{F}_1|+|\mathcal{F}_2|
+$$
+
+对应上面的例子，假设我们拿走 $x_2$，则有 $A'=\set{x_1,x_3}$，则分类情况如下
+
+| $\mathcal{F}$ | $\mathcal{F}'$ | 分类            |
+| ------------- | -------------- | --------------- |
+| $f_1=(1,0,0)$ | $f_1'=(1,0)$   | $\mathcal{F}_2$ |
+| $f_2=(1,1,0)$ | $f_1'=(1,0)$   | $\mathcal{F}_2$ |
+| $f_3=(1,0,1)$ | $f_2'=(1,1)$   | $\mathcal{F}_2$ |
+| $f_4=(0,1,1)$ | $f_3'=(0,1)$   | $\mathcal{F}_1$ |
+| $f_5=(1,1,1)$ | $f_2'=(1,1)$   | $\mathcal{F}_2$ |
+
+可以看到 $f_1'$ 和 $f_3'$ 是一对，$f_2'$ 和 $f_5'$ 又是一对
+
+$$
+|\mathcal{F}|=|\mathcal{F}_1|+|\mathcal{F}_2|=1+4=5
+$$
+
+**二、构造两个降维序列**
+
+接下来我们使用 $\mathcal{F}'$ 构造两个新集合，用来给数学归纳法提供支撑
+
+1. 因为 $\mathcal{F}_1$ 对数量贡献只有一次，$\mathcal{F}_2$ 贡献了两次，所以有
+    $$
+     |\mathcal{F}'|=|\mathcal{F}_1|+|\frac{\mathcal{F}_2}{2}|
+    $$
+2. 因为 $\mathcal{F}_2$ 中每个 $x_i$ 贡献两次，对于 $\mathcal{F}_2$ 在 $A'$ 投影之后得到的新集合 $\mathcal{F}_2'$ 有
+    $$
+    |\mathcal{F}_2'|=\frac{|\mathcal{F}_2|}{2}
+    $$
+
+上面两个式子配合不相交子集的公式，有
+
+$$
+\begin{aligned}
+    |\mathcal{F}| &= |\mathcal{F}_1|+|\mathcal{F}_2| \\
+                  &= |\mathcal{F}_1|+|\frac{\mathcal{F}_2}{2}|+\frac{|\mathcal{F}_2|}{2} \\
+                  &= |\mathcal{F}'|+|\mathcal{F}_2'|
+\end{aligned}
+$$
+
+这是一个很关键的点，把原集合大小拆解为两个 $n-1$ 集合相关的和。
+
+对应于前面的例子，有
+
+| $\mathcal{F}'$            | $\mathcal{F}_2'$    |
+| ------------------------- | ------------------- |
+| $\set{(0,1),(1,0),(1,1)}$ | $\set{(1,0),(1,1)}$ |
+
+$$
+|\mathcal{F}|=|\mathcal{F}'|+|\mathcal{F}_2'|=3+2=5
+$$
+
+**三、前面两个集合的VC维上限**
+
+1. 因为 $\mathcal{F}'$ 是 $\mathcal{F}$ 在 $A'$ 的投影，少了一个元素 $x_i$，所以有
+    $$
+    \operatorname{VC}(\mathcal{F}_1') \le \operatorname{VC}(\mathcal{F})=d
+    $$
+    不等式只有在 $x_i$ 0、1都有的情况下取等号
+2. 如果 $\mathcal{F}_2'$ 能打散 $A'$ 的某个子集 S（$S \subseteq A'$），此时 $\operatorname{VC}(\mathcal{F}_2')=|S|$。并且 $\mathcal{F}_2$ 能打散 $S \cup \set{x_i}$ 这个集合（因为 $x_i$ 取0或者1），则 $\operatorname{VC}(\mathcal{F}_2)=|S|+1$。又因为 $\mathcal{F}=\mathcal{F}_1 \cup \mathcal{F}_2$，所以有
+
+    $$
+    \operatorname{VC}(\mathcal{F}_2) \le \operatorname{VC}(\mathcal{F})=d
+    $$
+
+    进一步得到
+
+    $$
+    \operatorname{VC}(\mathcal{F}_2')=\operatorname{VC}(\mathcal{F}_2)-1 \le d-1
+    $$
+
+**四、数学归纳法**
+
+把规模为 $n$，VC维为 $d$ 的序列集合数量上限设为 $B(n,d)$，根据我们前面列的式子有
+
+$$
+\begin{aligned}
+    |\mathcal{F}| &\le B(n,d) \\
+    |\mathcal{F}'| &\le B(n-1,d) \\
+    |\mathcal{F}_2'| &\le B(n-1,d-1)
+\end{aligned}
+$$
+
+> 这里我梳理几个特别容易被误解的点（从我学习的角度来看）
+>
+> 为什么要把B设置为上限函数，当 $d = n$ 时，序列集合的规模 $|\mathcal{F}|=2^n$，但是当 $d \lt n$ 时，序列规模就有 $ 2^d \le |\mathcal{F}| \lt 2^n$，当且仅当 $\mathcal{F}$ 的所有序列除了能打散的子集外，其他样本对应投影都是相同值时，才取左边的等号。在下面这种情况下才取等号，假设样本空间为 $\set{x_1,x_2,x_3,x_4,x_5}$，$\mathcal{F}$ 能打散 $\set{x_1,x_2}$
+>
+> | $x_1$ | $x_2$ | $x_3$ | $x_4$ | $x_5$ |
+> | ----- | ----- | ----- | ----- | ----- |
+> | 0     | 0     | A     | B     | C     |
+> | 0     | 1     | A     | B     | C     |
+> | 1     | 0     | A     | B     | C     |
+> | 1     | 1     | A     | B     | C     |
 
 ## 后续内容
 
