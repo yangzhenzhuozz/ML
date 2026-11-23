@@ -342,7 +342,7 @@ $$
 那么不管有多少不同模型，在分类任务中能生成的不同序列数最多只有 $2^n$ 个，一定有大量不同模型对样本 $S_x$ 输出同一个序列。我们把
 
 $$
-m_{\mathcal{H}}(n) = \max_{x_1, \dots, x_n} \Big\vert{} \set{h(S_x)|h \in \mathcal{H}} \Big\vert{}
+m_{\mathcal{H}}(n) = \max_{x_1, \dots, x_n} \Big| \set{h(S_x)|h \in \mathcal{H}} \Big|
 $$
 
 叫做成长函数，表示模型空间 $\mathcal{H}$ 的模型对样本 $S_x$ 的不同分类种数。尤其需要注意，虽然模型空间有无限个模型，但是这些模型在有限样本中能分类出来的数量可能会远远小于 $2^n$。比如假设我们有一个一维分类器
@@ -699,6 +699,7 @@ $$
 
 ### 对称化技巧（Symmetrization）与最终泛化界
 
+**一、幽灵样本**
 在联合界这一节中，我们关注的是
 
 $$
@@ -710,7 +711,78 @@ $R(h)=\frac{E(S_n)}{n}$ 是无限样本下的期望正确率，但是因为以�
 1. 真实正确率是未知的，我们无法直接计算或观测。
 2. $R(h)$ 是无限空间中正确次数期望的平均数，和成长函数的有限空间不匹配
 
-所以我们可以假设存在一个和原始样本同分布的幽灵样本，让幽灵样本在有限样本中的正确期望 $\hat{R(h)}$ 在有限样本中和真实正确率 $R(h)$ 相等
+所以我们可以假设存在一个大小为 $n$ 而且和原始样本同分布的幽灵样本 $S'$ （只要样本概率空间足够丰富，理论上是存在这样的一个样本 $S'$，且不影响随机变量的独立性），让幽灵样本在有限样本中的正确期望 $\hat{R(h)}$ 在有限样本中和真实正确率 $R(h)$ 相等
+
+**二、新样本测试**
+假设模型空间中存在一个模型 $h^*$ 使得模型在样本 $S$ 上的偏差达到了阈值，记为事件A，即
+
+$$
+ |\hat{R_S(h^*)}-R(h^*)| \ge \epsilon
+$$
+
+这时候我们使用幽灵样本 $S'$ 测试 $h^*$，因为
+
+$$
+ P(|\hat{R_{S'}(h^*)}-R(h^*)| \ge \epsilon) \le  2 e^{- 2 n \epsilon ^2}
+$$
+
+有
+
+$$
+ P(|\hat{R_{S'}(h^*)}-R(h^*)| \ge \frac{\epsilon}{2}) \le  2 e^{- \frac{n \epsilon ^2}{2}}
+$$
+
+即
+
+$$
+ P(|\hat{R_{S'}(h^*)}-R(h^*)| \lt \frac{\epsilon}{2}) \ge  (1-2 e^{- \frac{n \epsilon ^2}{2}})
+$$
+
+说明
+
+$$
+|\hat{R_{S'}(h^*)}-R(h^*)| \lt \frac{\epsilon}{2}
+$$
+
+也是可以发生的，我们记该事件为事件B，事件B还可以写为
+
+$$
+-|\hat{R_{S'}(h^*)}-R(h^*)| \gt -\frac{\epsilon}{2}
+$$
+
+这时候我们把事件A和事件B相加得到（同向不等式可以相加）
+
+$$
+|\hat{R_S(h^*)}-R(h^*)|+(-|\hat{R_{S'}(h^*)}-R(h^*)|) \gt \epsilon+(-\frac{\epsilon}{2})
+$$
+
+化简得到
+
+$$
+|\hat{R_S(h^*)}-R(h^*)|-|\hat{R_{S'}(h^*)}-R(h^*)| \gt \frac{\epsilon}{2}
+$$
+
+因为
+
+$$
+|a-b| \ge |a|-|b|
+$$
+
+所以有
+
+$$
+\begin{aligned}
+    \big|\hat{R}_S(h^*) - \hat{R}_{S'}(h^*)\big| &= \big|\big(\hat{R}_S(h^*) - R(h^*)\big) - \big(\hat{R}_{S'}(h^*) - R(h^*)\big)\big| \\
+                                                             &\ge \big|\hat{R}_S(h^*) - R(h^*)\big| - \big|\hat{R}_{S'}(h^*) - R(h^*)\big| \\
+                                                             &\gt \frac{\epsilon}{2}
+\end{aligned}
+$$
+
+即当事件A和事件B同时发生时，必然有
+
+$$
+\big|\hat{R}_S(h^*) - \hat{R}_{S'}(h^*)\big| \gt \frac{\epsilon}{2}
+$$
 
 ## 总结
 
@@ -723,6 +795,7 @@ $R(h)=\frac{E(S_n)}{n}$ 是无限样本下的期望正确率，但是因为以�
 4. VC维理论给了成长函数更低的上界
     1. Sauer–Shelah 引理给出了多项式级别的上界（只有极端情况下才是 $2^n$）
         > 因为到这里为止，我们研究的还是有限样本空间中无限模型的趋势，即使我们的模型正确率表现再好，别人一样可以在数学上质疑，也许我们只是运气好，这些模型在当前的n个样本运气好而已
+    1. VC维理论是建立在样本的概率空间足够丰富（能承载同分布的各种可能性样本）
 
 ### 计划学习路线
 
@@ -751,9 +824,9 @@ $R(h)=\frac{E(S_n)}{n}$ 是无限样本下的期望正确率，但是因为以�
 
 - **为什么需要它**：Hoeffding 不等式只能保证**固定一个**模型 $h$ 时，经验误差 $\hat{R}(h)$ 接近真实误差 $R(h)$。但训练时我们是在整个假设空间 $\mathcal{H}$ 里挑误差最小的那个 $\hat{h}$，因此必须要求 $\mathcal{H}$ 里**所有假设同时收敛**。
 - **需要的数学工具**：极其简单，只需要概率论最基础的 **Union Bound（布尔不等式）**：$P(\bigcup_{i=1}^M A_i) \le \sum_{i=1}^M P(A_i)$。
-- **你会推导出的结论**：当假设空间大小 $\vert{}\mathcal{H}\vert{} = M$ 有限时，结合 Hoeffding 不等式立刻得到：
+- **你会推导出的结论**：当假设空间大小 $|\mathcal{H}| = M$ 有限时，结合 Hoeffding 不等式立刻得到：
 
-$$P\left(\sup_{h \in \mathcal{H}} \vert{}\hat{R}(h) - R(h)\vert{} \ge \epsilon\right) \le 2M \exp(-2n\epsilon^2)$$
+$$P\left(\sup_{h \in \mathcal{H}} |\hat{R}(h) - R(h)| \ge \epsilon\right) \le 2M \exp(-2n\epsilon^2)$$
 
 - **暴露出的致命问题**：如果 $\mathcal{H}$ 是二维平面上的所有直线（感知机），$M = \infty$，右边直接变成 $+\infty$，不等式彻底失效！这正是引出 VC 维的直接动机。
 
@@ -795,7 +868,7 @@ $$m_{\mathcal{H}}(n) \le \sum_{i=0}^{d_{VC}} \binom{n}{i} \le \left(\frac{en}{d_
 2. 一旦把 $R(h)$ 替换成了 $\hat{R}'(h)$，整个问题就完全限制在了 $S \cup S'$ 这 **$2n$ 个有限样本**上！此时就可以合法地使用增长函数 $m_{\mathcal{H}}(2n)$ 和 Union Bound 了。
 3. 最后再利用交换 $S$ 和 $S'$ 中对应样本的对称性（引入伯努利随机符号 $\sigma_i \in \{-1, +1\}$），直接套用你刚证完的 **Hoeffding 不等式**，最终推导出教科书上的经典 **VC 维泛化误差界**：
 
-$$P\left(\sup_{h \in \mathcal{H}} \vert{}\hat{R}(h) - R(h)\vert{} \ge \epsilon\right) \le 4 m_{\mathcal{H}}(2n) \exp\left(-\frac{n\epsilon^2}{8}\right)$$
+$$P\left(\sup_{h \in \mathcal{H}} |\hat{R}(h) - R(h)| \ge \epsilon\right) \le 4 m_{\mathcal{H}}(2n) \exp\left(-\frac{n\epsilon^2}{8}\right)$$
 
 ---
 
