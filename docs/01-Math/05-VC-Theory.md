@@ -927,7 +927,7 @@ $$
 P(|\hat{R}_S(h^*)-R(h^*)| \ge \epsilon)=P(\sup_{h \in \mathcal{H}} |\hat{R}_S(h^*)-R(h^*)| \ge \epsilon)
 $$
 
-这是一个无限模型空间，我们
+这是一个无限模型空间，我们需要稍作改造。
 
 ## 总结（边学边写）
 
