@@ -720,7 +720,7 @@ $R(h)=\frac{E(S_n)}{n}$ 是无限样本下的期望正确率，但是因为以�
 1. 真实正确率是未知的，我们无法直接计算或观测。
 2. $R(h)$ 是无限空间中正确次数期望的平均数，和成长函数的有限样本空间不匹配
 
-所以我们可以假设存在大小为 $n$ 而且和原始样本同分布的幽灵样本空间 $S'$ ，使得在幽灵样本空间组的经验正确率期望 $\hat{R}(h)$ 与真实正确率 $R(h)$ 相等，即 $E(R_{S'}(h))=R(h)$
+所以我们可以从真实空间同分布的幽灵空间中随机抽取 $n$ 个样本组成幽灵样本空间 $S'$，因为我们是随机抽取的，且同分布，自然有 $E(\hat{R}_{S'}(h))=R(h)$
 
 #### 二、新样本测试
 
@@ -913,7 +913,7 @@ $$
  P\left(|\hat{R}_{S'}(h^*)-R(h^*)| \lt \frac{\epsilon}{2} \,\middle|\, A\right) \ge 1 - 2e^{-\frac{n\epsilon^2}{2}}
 $$
 
-我们令 $ k = 1 - 2e^{-\frac{n\epsilon^2}{2}}$ （此时 $k$ 受到 $n,\epsilon$ 影响）
+我们令 $ k = 1 - 2e^{-\frac{n\epsilon^2}{2}}$ （此时 $k$ 受到 $n,\epsilon$ 影响，$k \le 1$）
 
 上面公式可以化简为
 
@@ -940,24 +940,16 @@ $$
 的上限，因为我们用不同的 $S$ 会改变 $h^*$，所以有
 
 $$
-P(|\hat{R}_S(h^*) - \hat{R}_{S'}(h^*)| \gt \frac{\epsilon}{2})=P(\sup_{h \in \mathcal{H}}|\hat{R}_S(h) - \hat{R}_{S'}(h)| \gt \frac{\epsilon}{2})
+P(|\hat{R}_S(h^*) - \hat{R}_{S'}(h^*)| \gt \frac{\epsilon}{2}) \le P(\sup_{h \in \mathcal{H}}|\hat{R}_S(h) - \hat{R}_{S'}(h)| \gt \frac{\epsilon}{2})
 $$
 
-这是一个无限模型空间，我们需要稍作改造。我们把 $S$ 和 $S'$ 中的共 $2n$ 个样本混合在一起打乱，然后再抽取（放回抽取）长度为 $n$ 的两组样本空间 $S_1$ 和 $S_2$，因为原来的 $S$ 和 $S'$ 是同分布数据，所以打乱之后再随机抽取分组 $S_1$ 和 $S_2$ 也是同分布的，且不影响经验正确率的差值。所以上面公式变为
-
-$$
-P(\sup_{h \in \mathcal{H}}|\hat{R}_{S_1}(h) - \hat{R}_{S_2}(h)| \gt \frac{\epsilon}{2})
-$$
-
-> 这就是为什么幽灵样本空间要设计为同分布的原因，因为 $S'$ 和 $h^*$ 是绑定的，我们混合幽灵空间的测试样本之后，$S_1$、$S_2$ 就和 $h^*$ 解耦了。
-
-我们设函数 $f(h_i)=\hat{R}_{S_1}(h_i) - \hat{R}_{S_2}(h_i)$，$f$ 表示针对某个模型 $h_i$ 在两个样本之间的经验正确率差值。因为模型在有限 $2n$ 个样本得到的二分类序列有上限 $2^{2n}$，所以在无限模型空间种，两个输出序列一致的模型 $h_i$ 会得到完全一样的经验正确率，我们可以把无限个模型分成不超过 $m_{\mathcal{H}}(2n)$ 个组 。上面的式子就变成了
+这是一个无限模型空间，我们需要稍作改造。我们设函数 $f(h_i)=\hat{R}_{S}(h_i) - \hat{R}_{S'}(h_i)$，$f$ 表示针对某个模型 $h_i$ 在两个样本之间的经验正确率差值。因为模型在有限 $2n$ 个样本得到的二分类序列有上限 $2^{2n}$，所以在无限模型空间种，两个输出序列一致的模型 $h_i$ 会得到完全一样的经验正确率，我们可以把无限个模型分成不超过 $m_{\mathcal{H}}(2n)$ 个组 。上面的式子就变成了
 
 $$
 \begin{aligned}
-  &P(\sup_{h \in \mathcal{H}}|\hat{R}_{S_1}(h) - \hat{R}_{S_2}(h)| \gt \frac{\epsilon}{2}) \\
- =&P(\sup_{h \in \mathcal{H}}|f(h)| \gt \frac{\epsilon}{2}) \\
- =&P(\max_{i \le m_{\mathcal{H}}(2n)} |f(h_i)| \gt \frac{\epsilon}{2})
+     &P(\sup_{h \in \mathcal{H}}|\hat{R}_{S}(h) - \hat{R}_{S'}(h)| \gt \frac{\epsilon}{2}) \\
+   = &P(\sup_{h \in \mathcal{H}}|f(h)| \gt \frac{\epsilon}{2}) \\
+ \le &P(\max_{i \le m_{\mathcal{H}}(2n)} |f(h_i)| \gt \frac{\epsilon}{2})
 \end{aligned}
 $$
 
@@ -970,7 +962,9 @@ $$
 \end{aligned}
 $$
 
-这时候我们回头看 $f(h_i)=\hat{R}_{S_1}(h_i) - \hat{R}_{S_2}(h_i)$，因为 $S_1$、$S_2$ 是混合之后随机抽取的，所以 $E[\hat{R}_{S_1}(h_i) - \hat{R}_{S_2}(h_i)]=0$，即 $E(f(h_i))=0$
+这时候我们回头看 $f(h_i)=\hat{R}_{S}(h_i) - \hat{R}_{S'}(h_i)$，因为 $S$、$S'$ 是混合之后随机抽取的，所以 $E[\hat{R}_{S}(h_i) - \hat{R}_{S'}(h_i)]=0$，即 $E(f(h_i))=0$
+
+> 这就是为什么幽灵样本空间要设计为同分布的原因，因为 $S'$ 和 $h^*$ 是绑定的，所以在 $S$ 上面我们不能用 hoeffding 不等式，我们混合幽灵空间的测试样本之后，$S$、$S'$ 就和 $h^*$ 解耦了。
 
 对于我们带入霍夫丁不等式
 
@@ -982,37 +976,84 @@ $$
 
 - 因为
     $$
-      f(h_i)=\frac{1}{n}\sum_{i=1}^n\ell(x_i \in S_1)-\frac{1}{n}\sum_{i=1}^n\ell(x_i \in S_2)
+    \begin{aligned}
+        f(h_i) &= \frac{1}{n}\sum_{j=1}^n\ell(x_j \in S_1)-\frac{1}{n}\sum_{j=1}^n\ell(x_j \in S_2) \\
+               &= \sum_{j=1}^n \left[ \frac{1}{n} \ell(x_j \in S_1)- \frac{1}{n}\ell(x_j \in S_2) \right]
+    \end{aligned}
     $$
-    所以带入霍夫丁不等式的时候，要注意数量是 $2n$
-- 每一项宽度 $a_i-b_i$ 的最小值是 $-\frac{1}{n}$，最大值是 $\frac{1}{n}$，即 $\sum\limits_{i=1}^{2n} (b_i-a_i)^2=2n \cdot (\frac{1}{n})^2$
+- $a_i$ 的最小值是 $-\frac{1}{n}$，$b_i$ 最大值是 $\frac{1}{n}$，所以 $\sum\limits_{i=1}^{n} (b_i-a_i)^2=n \cdot (\frac{2}{n})^2$
 - $E(f(h_i))=E[\hat{R}_{S_1}(h_i) - \hat{R}_{S_2}(h_i)]=0$
 
 所以有
 
 $$
-P(|f(h_i)| \ge \frac{\epsilon}{2}) \le 2e^{-\frac{n\epsilon^2}{4}}
+P(|f(h_i)| \ge \frac{\epsilon}{2}) \le 2e^{-\frac{n\epsilon^2}{8}}
 $$
 
 我们把这个不等式和联合界结合，得到
 
 $$
-P(\max_{i \le m_{\mathcal{H}}(2n)} |f(h_i)| \gt \frac{\epsilon}{2})\le 2m_{\mathcal{H}}(2n)e^{-\frac{n\epsilon^2}{4}}
+P(\max_{i \le m_{\mathcal{H}}(2n)} |f(h_i)| \gt \frac{\epsilon}{2})\le 2m_{\mathcal{H}}(2n)e^{-\frac{n\epsilon^2}{8}}
 $$
 
 #### 五、得到最终泛化界
 
-我们
+此时公式
 
-## 总结（边学边写）
+$$
+ P(|\hat{R}_S(h^*)-R(h^*)| \ge \epsilon) \cdot k \le P(|\hat{R}_S(h^*) - \hat{R}_{S'}(h^*)| \gt \frac{\epsilon}{2})
+$$
 
-这里我们复习一下前面几节的内容，看看是怎么一路遇到并解决问题，然后引入新的问题的：
+可以写为
+
+$$
+ P(|\hat{R}_S(h^*)-R(h^*)| \ge \epsilon) \cdot k \le 2m_{\mathcal{H}}(2n)e^{-\frac{n\epsilon^2}{8}}
+$$
+
+k如果小于等于0，上式将会成为一个数学上正确，但是不能把 $P(A)$ 压低无意义正确废话，所以我们取 $0 \lt k \lt 1$，把公式改为
+
+$$
+ P(|\hat{R}_S(h^*)-R(h^*)| \ge \epsilon) \le \frac{1}{k} 2m_{\mathcal{H}}(2n)e^{-\frac{n\epsilon^2}{8}}
+$$
+
+其中 $ k = 1 - 2e^{-\frac{n\epsilon^2}{2}}$，得到
+
+$$
+P(|\hat{R}_S(h^*)-R(h^*)| \ge \epsilon)\le \frac{2m_{\mathcal H}(2n)e^{-\frac{n\epsilon^2}{8}}}{1-2e^{-\frac{n\epsilon^2}{2}}},\quad n\epsilon^2>2 \ln 2
+$$
+
+并且当 $n \epsilon^2 \ge 2 \ln 4$ 时 $\frac{1}{k} \le 2$，可以大幅化简上面的式子，得到
+
+$$
+P(|\hat{R}_S(h^*)-R(h^*)| \ge \epsilon) \le 4m_{\mathcal H}(2n)e^{-\frac{n\epsilon^2}{8}}
+$$
+
+我们把成长函数换成Sauer–Shelah引理，即 $m_{\mathcal H}(2n) \le \sum_{i=1}^d C_{2n}^i$ 得到
+
+$$
+\begin{aligned}
+    P(|\hat{R}_S(h^*)-R(h^*)| \ge \epsilon) &\le 4m_{\mathcal H}(2n)e^{-\frac{n\epsilon^2}{8}} \\
+                                            &\le 4 \sum_{k=0}^{\min(2n,d)} C_{2n}^k e^{-\frac{n\epsilon^2}{8}} \\
+                                            &\le 4 (1 + d \cdot (2n)^d) e^{-\frac{n\epsilon^2}{8}}
+\end{aligned}
+$$
+
+> 为什么前面我们会定义一个幽灵空间
+>
+> 1. 模型有限化：只需要与 $S$ 同大小独立的样本 $S_i$ （可以不从真实样本空间抽取，甚至可以定制化一个样本，当然定值的样本可能会导致事件C的概率降低到0，比如就用 $S$ 本身来做事件B、C需要的额外样本，得到 $f(h_i) \equiv 0$，事件C就不可能发生）
+> 2. Hoeffding：使用hoeffding不等式需要用到 $E(f(hi))=0$，所以我们需要一个和 $S$ 所在真实空间同分布的独立幽灵样本空间 $S'$（我们直接从真实样本空间抽取也行，真实空间必定是同分布的）
+> 3. 对称化：事件B是 $|\hat{R}_{S'}(h^*)-R(h^*)| \lt \frac{\epsilon}{2}$，只有和真实测试点同分布的样本空间才能满足 $R(h^∗)$ 就是我们测试目标的真实正确率这个定义
+
+## 总结
 
 1. 霍夫丁不等式给了我们比切比雪夫不等式更快的收敛方式（独立随机变量收敛与期望）
 2. 联合界给了我们有限模型空间在无限样本偏离自己真实水平的概率收敛上界（配合霍夫丁不等式可以更快收敛），但是对于无限模型空间（不管样本空间是有限还是无限）给不了收敛的结论
     > 因为现实世界中，很可能模型的真实正确率是无法知道的，如果我们不能得到经验表现收敛于理论表现，从数学上来说是完全无法学习的，因为完全没有评分标准，不管你拿出准确率多么好的模型，别人都可以说你的模型只是在这批样本表现好而已。偏离概率有上界，意味着经验分数是可靠的，进一步给泛化能力提供了可能性。
 3. 成长函数给了有限样本空间下无限模型的分类上限（和联合界刚好相反）
-4. VC维理论给了成长函数更低的上界
+4. VC维理论给了成长函数更低的上界：$m_{\mathcal{H}}(n) \le B(n,d)$
     1. Sauer–Shelah 引理给出了多项式级别的上界（只有极端情况下才是 $2^n$）
         > 因为到这里为止，我们研究的还是有限样本空间中无限模型的趋势，即使我们的模型正确率表现再好，别人一样可以在数学上质疑，也许我们只是运气好，这些模型在当前的n个样本运气好而已
-    1. VC维理论是建立在样本的概率空间足够丰富（能承载同分布的各种可能性样本）
+    2. VC维理论是建立在样本的概率空间足够丰富（能承载同分布的各种可能性样本）
+    3. 通过最终的泛化不等式，无限模型空间中的最差模型也是会收敛于其真实水平的
+
+这些不等式到底在说了什么东西？
