@@ -20,7 +20,7 @@ torch.manual_seed(42)  # 固定随机种子以便复现
 
 class RNN:
     def __init__(self, depth=2, width=2):
-        self.device = "cuda"
+        self.device = "cuda" if torch.cuda.is_available() else "cpu"
 
         self.depth = depth
 
@@ -139,7 +139,7 @@ class RNN:
                     inner_linear = self.out_layer @ layer_input  # 线性部分
                     out = F.softmax(inner_linear, dim=0)  # 激活函数
                     target = self.encoding(
-                        [str[data_idx] for str in x_list]
+                        [str[data_idx] for str in y_list]
                     )  # 对输出编码
                     selected = out * target  # 逐元素相乘，保留正确字符对应的概率
                     prob = selected.sum(dim=0)  # 累加得到正确字符的概率
@@ -202,52 +202,91 @@ def probs_to_markdown(
     return "\n".join(lines)
 
 
+def clean_text(s: str) -> str:
+    """将连续非字母替换为单个空格，转小写，并去掉首尾多余空格"""
+    cleaned = re.sub(r"[^a-zA-Z]+", " ", s).lower()
+    return re.sub(r" +", " ", cleaned).strip()
+
+
+def build_char_chunks(
+    cleaned: str, seq_len: int, step: int | None = None
+) -> tuple[list[str], list[str]]:
+    """
+    从已清洗文本生成对齐的 (xs, ys)，满足 ys[i][t] == cleaned[start + t + 1]
+    - seq_len: 每个样本的时间步长度
+    - step: 窗口滑动步长，默认等于 seq_len（无重叠）；想增加样本可设为 1 或更小值
+    """
+    if step is None:
+        step = seq_len
+
+    xs: list[str] = []
+    ys: list[str] = []
+
+    # 需要 seq_len + 1 个字符才能凑齐完整输入和最后一个目标字符
+    max_start = len(cleaned) - (seq_len + 1)
+    for start in range(0, max_start + 1, step):
+        xs.append(cleaned[start : start + seq_len])
+        ys.append(cleaned[start + 1 : start + seq_len + 1])
+
+    return xs, ys
+
+
 def main():
     rnn = RNN(depth=5, width=5)
 
     print(f"训练设备: {rnn.device}")
 
-    def process_and_chunk(s: str, n: int) -> list[str]:
-        # 1-3步：将连续非字母替换为单个空格，并全部转为小写
-        cleaned = re.sub(r"[^a-zA-Z]+", " ", s).lower()
+    with open("data.txt", encoding="utf-8") as file:
+        cleaned = clean_text(file.read())
 
-        # 4步：按长度 n 切分，步长为 n，上限设为 len(cleaned) - n + 1 以丢弃末尾不足 n 的部分
-        return [cleaned[i : i + n] for i in range(0, len(cleaned) - n + 1, n)]
+    # 默认无重叠切分（每段 20 个字符）
+    x_str, y_str = build_char_chunks(cleaned, seq_len=20)
 
-    x_str = ""
-    y_str = ""
-    with open("data.txt") as file:
-        file_str = file.read()
-        x_str = process_and_chunk(file_str, 20)
-        y_str = process_and_chunk(file_str[1:], 20)
+    # plt 初始化
+    plt.ion()
+    fig, ax = plt.subplots()
+    (line,) = ax.plot([], [], label="Loss")
+    ax.set_title("Loss示例")
+    ax.set_xlabel("step")
+    ax.set_ylabel("平均交叉熵损失")
+    ax.legend()
+    ax.grid(True)
+    plt.show(block=False)
 
+    steps = []
     loss_list = []
+    plot_every = 1  # 每多少轮刷新一次曲线；训练轮数很多时可改为 5 或 10
+
     for epoch in range(500):
         start = time.perf_counter()
         epoch_loss = rnn.train(x_str, y_str)
         loss_list.append(epoch_loss.item())
+        steps.append(epoch + 1)
+
+        if (epoch + 1) % plot_every == 0 or epoch == 0 or epoch == 499:
+            line.set_data(steps, loss_list)
+            ax.relim()
+            ax.autoscale_view()
+            fig.canvas.draw_idle()
+            plt.pause(0.01)
+            if (epoch) == 450:
+                input("等待下断点")
+
         print(f"训练完成{epoch+1}轮 耗时 {time.perf_counter() - start:.2f}s")
 
-    plt.ion()
-    plt.figure()
-    plt.plot([(i + 1) for i in range(len(loss_list))], loss_list, label=f"Loss")
-    plt.title("Loss示例")  # 标题
-    plt.xlabel("step")  # X轴标签
-    plt.ylabel("平均交叉熵损失")  # Y轴标签
-    plt.legend()  # 显示图例
-    plt.grid(True)  # 显示网格线
-
+    plt.ioff()
     plt.show(block=False)
 
     while True:
         text = input()
-        for _ in range(1):  # 往后输出20个字符
+        n = 1
+        for _ in range(n):  # 往后输出n个字符
             ret = rnn.forward([text])
             print(probs_to_markdown(ret.detach().flatten().tolist(), sort_by_prob=True))
             ch, p = rnn.decoding(ret)[0]
             print(f'"{text}"的下一个字符：{ch}')
             text += ch
-        plt.pause(0.1)
+        plt.pause(0.05)
 
 
 if __name__ == "__main__":
