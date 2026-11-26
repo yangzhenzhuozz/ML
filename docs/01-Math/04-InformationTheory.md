@@ -77,7 +77,7 @@ $$
 \end{aligned}
 $$
 
-上面公式中的n是随机事件X的所有不同取值，n是随机变量Y的所有不同取值。从随机变量函数的数学期望来看，联合熵可以表示为联合信息量的数学期。
+上面公式中的n是随机事件X的所有不同取值，m是随机变量Y的所有不同取值。从随机变量函数的数学期望来看，联合熵可以表示为联合信息量的数学期。
 
 ## 条件熵
 
@@ -203,7 +203,60 @@ $$
 \end{aligned}
 $$
 
-可以得到 $I(X;Y)=I(Y;X)$，特别的，当XY是两个独立变量时互信息为0。
+可以得到 $I(X;Y)=I(Y;X)$，特别的，互信息大于等于0，当XY两个随机变量独立时为0。
+**证：**
+
+> $$
+>  \begin{aligned}
+>   I(X;Y) &= -\sum_{i,j} P(x_i,y_j)\left[\log_a P(y_j)-\log_a \frac{P(x_i,y_j)}{P(x_i)}\right] \\
+>          &= -\sum_{i,j} P(x_i,y_j)\left[\log_a \frac{P(x_i)P(y_j)}{P(x_i,y_j)}\right] \quad \text{(对数函数的乘除变和差)} \\
+>          &= -\sum_{i,j} P(x_i,y_j)\left[  \frac{\ln \frac{P(x_i)P(y_j)}{P(x_i,y_j)}}{\ln a}  \right] \quad \text{(换底公式)} \\
+>          &= -\frac{1}{\ln a}\sum_{i,j} P(x_i,y_j)\left[ \ln \frac{P(x_i)P(y_j)}{P(x_i,y_j)}\right] \quad \text{(常数提取)}
+>  \end{aligned}
+> $$
+>
+> 这时候我们使用对数不等式 $\ln t \le t-1$ （t=1时取等号），把 $t=\frac{P(x_i)P(y_j)}{P(x_i,y_j)}$ 带入得到
+>
+> $$
+>  \ln \frac{P(x_i)P(y_j)}{P(x_i,y_j)} \le \frac{P(x_i)P(y_j)}{P(x_i,y_j)}-1
+> $$
+>
+> 带入互信息公式得到
+>
+> $$
+> \begin{aligned}
+>    I(X;Y) &= -\frac{1}{\ln a}\sum_{i,j} P(x_i,y_j)\left[ \ln \frac{P(x_i)P(y_j)}{P(x_i,y_j)}\right] \\
+>           &\ge -\frac{1}{\ln a}\sum_{i,j} P(x_i,y_j)\left[ \frac{P(x_i)P(y_j)}{P(x_i,y_j)}-1 \right] \quad \text{（负号变方向）}\\
+>           &=-\frac{1}{\ln a}\sum_{i,j} [ P(x_i)P(y_j)-P(x_i,y_j) ] \\
+>           &=\frac{1}{\ln a}\sum_{i,j} [P(x_i,y_j) - P(x_i)P(y_j) ] \\
+>           &=\frac{1}{\ln a} \left[ \sum_{i,j} P(x_i,y_j) - \sum_{i,j}P(x_i)P(y_j) \right]
+> \end{aligned}
+> $$
+>
+> 因为存在某些点有 $P(x_i,y_j)=0$，但是 $P(x_i)$ 和 $P(y_j)$ 不同时为0的点（可以都大于0），这些点是不能当分母的，如果我们剔除这些可能存在的点，剔除联合概率为0的点不影响联合概率求和，但是影响边缘概率乘积 $P(x_i)P(y_j)$ 的求和。则有
+>
+> $$
+>  \begin{aligned}
+>   & \sum_{P(x_i,y_j)>0} P(x_i,y_j) = 1   \\
+>   & \sum_{P(x_i,y_j)>0} P(x_i)P(y_j) \le 1
+>  \end{aligned}
+> $$
+>
+> 进而得到
+>
+> $$
+>  \sum_{i,j} P(x_i,y_j) - \sum_{i,j}P(x_i)P(y_j) \ge 0
+> $$
+>
+> 最终得到
+>
+> $$I(X;Y) \ge 0$$
+
+因为互信息大于等于0，我们得到
+
+$$H(Y) \ge H(Y|X)$$
+
+即边缘熵大于等于条件熵（可以理解为知道已知条件后，消除了不确定性）
 
 ## 交叉熵
 
@@ -307,7 +360,7 @@ $$
 D_{KL}(P \parallel Q)=H(P,Q)-H(P)
 $$
 
-由交叉熵的定义可以知道，KL散度是一个大于0的值，越低就表示我们的预设越接近真实分布。需要注意的是KL散度是不对称的，即
+由交叉熵的定义可以知道，KL散度是一个大于等于0的值，越低就表示我们的预设越接近真实分布。需要注意的是KL散度是不对称的，即
 
 $$
 D_{KL}(P \parallel Q) \ne D_{KL}(Q \parallel P)
