@@ -3,3 +3,4 @@ docs/.vitepress/cache
 docs/.vitepress/dist
 # 网页代码下载包：构建产物，由 scripts/build-code.mjs 现场生成，不进 git
 docs/public/code
+examples/**/*.pyc

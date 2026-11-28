@@ -194,6 +194,123 @@ $\frac{\partial f}{\partial l}=\lim\limits_{Δl \to 0^+}\left(A\cos α+B \cos β
 
 _这里需要注意,因为全微分定义中，要求后面的误差是 $o(Δl)$，这也是一些考题设计成有某两个特定的方向导数，但是不一定有任意方向导数。（x,y偏导数可以理解称两个特殊的方向导数，实际上如果函数可微，则知道了任意两个不平行方向的方向导数后，可以计算出任意第三个方向的方向导数）。同时方向导数也完全只考虑了一个方向（射线 $l$ 的方向），在反方向上的导数不一定存在_
 
+### 二元函数的极值
+
+设函数 &f& 在驻点 &(x,y)& 处（即 &f_x=0, f_y=0&）有连续的一阶、二阶导数，则当
+
+$$
+\frac{\partial^2 f}{\partial x^2} \gt 0
+$$
+
+时，说明我们沿着x方向，不管x变大还是变小，该点都是一个极小值（在x轴方向的极小值）。同理，如果
+
+$$
+\frac{\partial^2 f}{\partial y^2} \gt 0
+$$
+
+说明沿着y方向，该点也是一个y轴方向的极小值。但是当 $f_{xx} \gt 0$ 和 $f_{yy} \gt 0$ 时，该点不一定是任意方向的极小值，可能是鞍点。
+
+<BiFunctionEcharts :exprs="[{x:'u',y:'v',z:'-u^2-v^2-4*u*v'}]" :title="'z = -x² - y² - 4xy'"/>
+
+所以如果该点是极小值，那么任意方向的二阶导都应该大于0，即
+
+$$
+\begin{aligned}
+    \frac{\partial^2 f}{\partial l^2} &=
+\left[\frac{\partial^2 f}{\partial x^2} \cos \alpha+\frac{\partial^2 f}{\partial y\partial x} \cos \beta\right]\cos \alpha
++
+\left[\frac{\partial^2 f}{\partial x \partial y} \cos \alpha+\frac{\partial^2 f}{\partial y^2} \cos \beta\right]\cos \beta \\
+&= \frac{\partial^2 f}{\partial x^2} \cos^2 \alpha + \frac{\partial^2 f}{\partial y\partial x} \cos \beta \cos \alpha + \frac{\partial^2 f}{\partial x \partial y} \cos \alpha \cos \beta+\frac{\partial^2 f}{\partial y^2} \cos^2 \beta \\
+&= \frac{\partial^2 f}{\partial x^2} \cos^2 \alpha + 2\frac{\partial^2 f}{\partial y\partial x} \cos \beta \cos \alpha +\frac{\partial^2 f}{\partial y^2} \cos^2 \beta  \\
+&\gt 0
+\end{aligned}
+$$
+
+我们设
+$$A=\frac{\partial ^{2}f}{\partial x^{2}},\quad B=\frac{\partial ^{2}f}{\partial x\partial y},\quad C=\frac{\partial ^{2}f}{\partial y^{2}}$$
+上式可以简写为
+
+$$
+\frac{\partial^2 f}{\partial l^2} =A \cos^2 \alpha + 2B\cos\alpha\cos\beta+C\cos^2\beta
+$$
+
+得到
+
+$$
+\begin{aligned}
+    & A \cos^2 \alpha + 2B\cos\alpha\cos\beta+C\cos^2\beta \\
+   =& A (\cos^2 \alpha + \frac{2B}{A}\cos\alpha\cos\beta+\frac{C}{A}\cos^2\beta) \\
+   =& A (\cos^2 \alpha + \frac{2B}{A}\cos\alpha\cos\beta + \frac{B^2}{A^2}\cos^2\beta - \frac{B^2}{A^2}\cos^2\beta +\frac{C}{A}\cos^2\beta) \\
+   =& A\left[(\cos\alpha+ \frac{B}{A}\cos\beta)^2+\frac{AC-B^2}{A^2}\cos^2\beta\right] \\
+   =& A(\cos\alpha+ \frac{B}{A}\cos\beta)^2+\frac{AC-B^2}{A}\cos^2\beta
+\end{aligned}
+$$
+
+因为我们想要任意的二阶导都大于0，那么有
+
+$$
+A \gt 0, B \gt 0, AC-B^2 \gt 0
+$$
+
+### 二元函数的泰勒展开
+
+一元函数的泰勒公式展开如下（具体证明可以看高数课本）
+
+$$
+f(x)=f(x_0)+f'(x_0)(x-x_0)+\frac{f''(x_0)}{2!}(x-x_0)^2+\cdots+\frac{f^{(n)}(x_0)}{n!}(x-x_0)^n+R(x)
+$$
+
+在 $x \to x_0$ 时，$R(x) \to 0$，且拉格朗日余项
+
+$$
+\frac{f^{(n+1)}(x_0+\theta(x-x_0))}{(n+1)!}(x-x_0)^{n+1} \quad (\theta \in [0,1])
+$$
+
+在 $x \to x_0$ 时，是 $(x-x_0)^n$ 的高阶无穷小。如果现在给定的是二元函数 $f(x,y)$ 在 $(x_0,y_0)$ 处有 $n+1$ 阶连续导数，那么我们可以沿着任意一个方向 $l$ 展开，设 $f(x,y)=f(x_0+ht,y_0+kt)$（已经固定了展开方向，那么二元函数就退化成了一元函数，相当于用一个垂直于 $XoY$ 平面且与 $l$ 相交的平面去切 $f(x,y)$，则 $h,k$ 都是定值）。设新函数为 $\Phi(t)=f(x_0+ht,y_0+kt)$，其中 $x=x_0+ht,y=y_0+kt$，则可以用泰勒公式展开为
+
+$$
+\Phi(t)=\Phi(t_0)+\Phi'(t_0)(t-t_0)+\frac{\Phi''(t_0)}{2!}(t-t_0)^2+\cdots+\frac{\Phi^{(n)}(t_0)}{n!}(t-t_0)^n+R(t)
+$$
+
+并且因为有
+
+$$
+\begin{aligned}
+    \Phi'(t) = \frac{\partial f}{\partial t} &= \frac{\partial f}{\partial x}\frac{\partial x}{\partial t}+\frac{\partial f}{\partial y}\frac{\partial y}{\partial t} \\
+    &= \frac{\partial f}{\partial x}h+\frac{\partial f}{\partial y}k
+\end{aligned}
+$$
+
+特别需要注意的是 $\frac{\partial f}{\partial x}$ 是一个关于 $(x,y)$ 的函数，所以在二阶导以及更高阶导数的时候千万别搞错
+
+$$
+\begin{aligned}
+    \Phi''(t) &= (\frac{\partial^2 f}{\partial x^2}\frac{\partial x}{\partial t}+\frac{\partial^2 f}{\partial x\partial y}\frac{\partial y}{\partial t})h+(\frac{\partial^2 f}{\partial y\partial x}\frac{\partial x}{\partial t}+\frac{\partial^2 f}{\partial y^2}\frac{\partial y}{\partial t})k \\
+    &= (\frac{\partial^2 f}{\partial x^2}h+\frac{\partial^2 f}{\partial x\partial y}k)h+(\frac{\partial^2 f}{\partial y\partial x}h+\frac{\partial^2 f}{\partial y^2}k)k \\
+    &= \frac{\partial^2 f}{\partial x^2}h^2+\frac{\partial^2 f}{\partial x\partial y}2kh+\frac{\partial^2 f}{\partial y^2}k^2
+\end{aligned}
+$$
+
+对于任意阶导数，可以用二项算子得到
+
+$$
+\Phi^{(n)}(t)=\sum_{i=0}^n C_n^i h^i k^{n-i} \frac{\partial^n f}{\partial x^i \partial x^{n-i}}
+$$
+
+在数学上一般记
+
+$$
+(h \frac{\partial}{\partial x}+k \frac{\partial}{\partial y})^n=\sum_{i=0}^n C_n^i h^i k^{n-i} \frac{\partial^n f}{\partial x^i \partial x^{n-i}}
+$$
+
+我们把
+
+$$
+(h \frac{\partial}{\partial x}+k \frac{\partial}{\partial y})^n
+$$
+
+代入就得到最终的二元函数泰勒展开
+
 ## 梯度
 
 考虑到有一个不在曲面最低点的一滴水，这滴水会顺着等高线最密的方向（即坡度最陡的方向）往下流动，从函数的角度来看就是函数值减小得最快的方向，这个方向就是数学里面**梯度**的反方向。
