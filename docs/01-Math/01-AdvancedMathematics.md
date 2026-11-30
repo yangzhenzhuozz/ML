@@ -196,7 +196,7 @@ _这里需要注意,因为全微分定义中，要求后面的误差是 $o(Δl)$
 
 ### 二元函数的极值
 
-设函数 &f& 在驻点 &(x,y)& 处（即 &f_x=0, f_y=0&）有连续的一阶、二阶导数，则当
+设函数 $f$ 在驻点 $(x,y)$ 处（即 $f_x=0, f_y=0$）有连续的一阶、二阶导数，则当
 
 $$
 \frac{\partial^2 f}{\partial x^2} \gt 0
@@ -260,13 +260,15 @@ $$
 f(x)=f(x_0)+f'(x_0)(x-x_0)+\frac{f''(x_0)}{2!}(x-x_0)^2+\cdots+\frac{f^{(n)}(x_0)}{n!}(x-x_0)^n+R(x)
 $$
 
-在 $x \to x_0$ 时，$R(x) \to 0$，且拉格朗日余项
+在 $x \to x_0$ 时，$R(x) \to 0$，在 $x \to x_0$ 时，是 $(x-x_0)^n$的高阶无穷小，即 $R(x)=o[(x-x_0)^n]$。
+
+拉格朗日余项为
 
 $$
-\frac{f^{(n+1)}(x_0+\theta(x-x_0))}{(n+1)!}(x-x_0)^{n+1} \quad (\theta \in [0,1])
+\frac{f^{(n+1)}(x_0+\theta(x-x_0))}{(n+1)!}(x-x_0)^{n+1} \qquad \theta \in (0,1)
 $$
 
-在 $x \to x_0$ 时，是 $(x-x_0)^n$ 的高阶无穷小。如果现在给定的是二元函数 $f(x,y)$ 在 $(x_0,y_0)$ 处有 $n+1$ 阶连续导数，那么我们可以沿着任意一个方向 $l$ 展开，设 $f(x,y)=f(x_0+ht,y_0+kt)$（已经固定了展开方向，那么二元函数就退化成了一元函数，相当于用一个垂直于 $XoY$ 平面且与 $l$ 相交的平面去切 $f(x,y)$，则 $h,k$ 都是定值）。设新函数为 $\Phi(t)=f(x_0+ht,y_0+kt)$，其中 $x=x_0+ht,y=y_0+kt$，则可以用泰勒公式展开为
+如果现在给定的是二元函数 $f(x,y)$ 在 $(x_0,y_0)$ 处的邻域 $U$ 内 $n+1$ 有阶连续导数，那么我们可以沿着任意一个方向 $l$ 展开，设 $f(x,y)=f(x_0+ht,y_0+kt)$（已经固定了展开方向，那么二元函数就退化成了一元函数，相当于用一个垂直于 $XoY$ 平面且与 $l$ 相交的平面去切 $f(x,y)$，则 $h,k$ 都是定值）。设新函数为 $\Phi(t)=f(x_0+ht,y_0+kt)$，其中 $x=x_0+ht,y=y_0+kt$，则可以用泰勒公式展开为
 
 $$
 \Phi(t)=\Phi(t_0)+\Phi'(t_0)(t-t_0)+\frac{\Phi''(t_0)}{2!}(t-t_0)^2+\cdots+\frac{\Phi^{(n)}(t_0)}{n!}(t-t_0)^n+R(t)
@@ -294,22 +296,52 @@ $$
 对于任意阶导数，可以用二项算子得到
 
 $$
-\Phi^{(n)}(t)=\sum_{i=0}^n C_n^i h^i k^{n-i} \frac{\partial^n f}{\partial x^i \partial x^{n-i}}
+\Phi^{(n)}(t)=\sum_{i=0}^n C_n^i h^i k^{n-i} \frac{\partial^n f}{\partial x^i \partial y^{n-i}}
 $$
 
-在数学上一般记
+在数学上一般简记为
 
 $$
-(h \frac{\partial}{\partial x}+k \frac{\partial}{\partial y})^n=\sum_{i=0}^n C_n^i h^i k^{n-i} \frac{\partial^n f}{\partial x^i \partial x^{n-i}}
+\sum_{i=0}^n C_n^i h^i k^{n-i} \frac{\partial^n f}{\partial x^i \partial y^{n-i}} = (h \frac{\partial}{\partial x}+k \frac{\partial}{\partial y})^n f
 $$
 
-我们把
+代入就得到最终的二元函数泰勒展开（在 $(x_0,y_0)$ 处展开）
 
 $$
-(h \frac{\partial}{\partial x}+k \frac{\partial}{\partial y})^n
+f(x_0+ht,y_0+kt)=\sum_{i=0}^n \left[ \frac{(h \frac{\partial}{\partial x}+k \frac{\partial}{\partial y})^i}{i!} (t-t_0)^i\right]f(x_0,y_0)+R(t)
 $$
 
-代入就得到最终的二元函数泰勒展开
+如果把 $R(t)$ 换成拉格朗日余项（$\theta \in (0,1)$），得到
+
+$$
+f(x_0+ht,y_0+kt)=\sum_{i=0}^n \left[ \frac{(h \frac{\partial}{\partial x}+k \frac{\partial}{\partial y})^i}{i!} (t-t_0)^i\right]f(x_0,y_0) + \frac{(h \frac{\partial}{\partial x}+k \frac{\partial}{\partial y})^{n+1}f(x_0+\theta ht,y_0+\theta kt)}{(n+1)!} (t - t_0)^{n+1}
+$$
+
+需要注意的是我们定义0阶导是函数本身。并且我们前面假设的是 $h,k \in \mathbb{R}$，即在 $t_0=0,t=1$ 的情况下 $h,k$ 在任意实数下均有
+
+$$
+f(x_0+h,y_0+k)=\sum_{i=0}^n \left[ \frac{(h \frac{\partial}{\partial x}+k \frac{\partial}{\partial y})^i}{i!}\right]f(x_0,y_0) + \frac{(h \frac{\partial}{\partial x}+k \frac{\partial}{\partial y})^{n+1}f(x_0+\theta h,y_0+\theta k)}{(n+1)!}
+$$
+
+我们只需要把二元函数的泰勒展开到一阶导（带二阶拉格朗日余项）就能得到二元函数的极值计算公式（$\theta \in (0,1)$）：
+
+$$
+f(x_0+h,y_0+k)=f(x_0,y_0)+hf_x(x_0,y_0)+kf_y(x_0,y_0)+ \frac{h^2f_{xx}(x_0+\theta h,y_0+\theta k)+2hk f_{xy}(x_0+\theta h,y_0+\theta k)+k^2f_{yy}(x_0+\theta h,y_0+\theta k)}{2}
+$$
+
+如果我们需要找极小值，则有 $f(x_0+h,y_0+k) - f(x_0,y_0) \gt 0$，得
+
+$$
+hf_x(x_0,y_0)+kf_y(x_0,y_0)+ \frac{h^2f_{xx}(x_0+\theta h,y_0+\theta k)+2hk f_{xy}(x_0+\theta h,y_0+\theta k)+k^2f_{yy}(x_0+\theta h,y_0+\theta k)}{2} \gt 0
+$$
+
+极值点必为驻点，即 $f_x(x_0,y_0)=0$ 且 $f_y(x_0,y_0)=0$，上式可化简为
+
+$$
+h^2f_{xx}(x_0+\theta h,y_0+\theta k)+2hk f_{xy}(x_0+\theta h,y_0+\theta k)+k^2f_{yy}(x_0+\theta h,y_0+\theta k) \gt 0
+$$
+
+上式左边的正负号由 $(x_0,y_0)$ 处的二次型 $Ah^2 + 2Bhk + Ck^2 \gt 0$ 决定（令 $h = r\cos\alpha, \, k = r\sin\alpha$，即回到了前面推导的 $A \gt 0$ 且 $AC - B^2 \gt 0$）
 
 ## 梯度
 
