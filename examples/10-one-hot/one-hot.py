@@ -1,6 +1,12 @@
 import readline  # 导入此模块会自动接管 input() 并启用历史记录
 
-from TrainingPlotter import TrainingPlotter
+from pathlib import Path
+import sys
+
+# 自动找到当前脚本的上一级目录并加入路径
+sys.path.append(str(Path(__file__).resolve().parent.parent))
+from util.TrainingPlotter import TrainingPlotter
+
 
 from typing import Sequence, cast
 
@@ -18,14 +24,14 @@ torch.manual_seed(42)  # 固定随机种子以便复现
 
 
 class RNN:
-    def __init__(self, encoding_space: int, depth=2, width=2):
+    def __init__(self, class_num: int, depth=2, width=2):
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
 
         self.depth = depth
 
         self.width = width
 
-        self.encoding_space = encoding_space
+        self.class_num = class_num
 
         def init_layer(shape: Sequence[int]):
             # 参数直接建在目标设备上，避免后面反复 .to(device)
@@ -33,15 +39,15 @@ class RNN:
 
         # +1是让下一层的偏置bias生效
         self.out_layer = init_layer(
-            (self.encoding_space, width + 1)
-        )  # 输出层是一个encoding_space行向量
+            (self.class_num, width + 1)
+        )  # 输出层是一个class_num行向量
 
         # 每个矩阵的行分别是神经元的权重+偏置
-        # 第一行个隐藏层因为只有一个输入向量，所以是width+8（encoding_space个权重(one-hot编码)+一个偏置+自己的反馈）
+        # 第一行个隐藏层因为只有一个输入向量，所以是width+8（class_num个权重(one-hot编码)+一个偏置+自己的反馈）
         # 后面隐藏层每行需要前一层的所有输入权重+一个偏置+自己反馈
         # +1是让下一层的偏置bias生效
         self.hidden_layers: list[Tensor] = [
-            init_layer((width, self.encoding_space + 1 + width)),
+            init_layer((width, self.class_num + 1 + width)),
             *[init_layer((width, width + 1 + width)) for _ in range(depth - 1)],
         ]
 
@@ -52,7 +58,7 @@ class RNN:
                 dtype=torch.long,
                 device=self.device,
             ),
-            num_classes=self.encoding_space,
+            num_classes=self.class_num,
         ).t()
 
     def forward(
@@ -204,7 +210,19 @@ class DataHelper:
         return result
 
     @staticmethod
-    def build(text: str, seq_len=10):
+    def build(
+        text: str, seq_len: int = 10, batch_size: int = 1, step: int | None = None
+    ):
+        if not text:
+            raise ValueError("text 不能为空")
+        if seq_len <= 0 or batch_size <= 0:
+            raise ValueError("seq_len 和 batch_size 必须大于 0")
+
+        # 步长默认等于 seq_len
+        actual_step = seq_len if step is None else step
+        if actual_step <= 0:
+            raise ValueError("step 必须大于 0")
+
         # 每种字符数量
         counts = dict(Counter(text))
 
@@ -225,10 +243,18 @@ class DataHelper:
 
         # 文本转换为数字序列
         data = [char_to_id[char] for char in text]
+        n = len(data)
 
-        # 构建训练数据
-        xs = DataHelper.circular_slice(data, seq_len)
-        ys = DataHelper.circular_slice(data, seq_len, start=1)
+        # 生成 batch_size 个训练样本（每次向后移动 actual_step，超出长度则循环回绕）
+        xs: list[list[int]] = []
+        ys: list[list[int]] = []
+
+        for b in range(batch_size):
+            start = (b * actual_step) % n
+            x_seq = [data[(start + i) % n] for i in range(seq_len)]
+            y_seq = [data[(start + 1 + i) % n] for i in range(seq_len)]
+            xs.append(x_seq)
+            ys.append(y_seq)
 
         return {
             "xs": xs,
@@ -241,11 +267,21 @@ class DataHelper:
 
 
 def main():
-    train_data = DataHelper.build("aababcabcd", seq_len=10)
+    """
+    训练
+    a
+    ab
+    abc
+    abcd
+    abcde
+    这种字符三角形
+    """
+    train_data = DataHelper.build("a_ab_abc_abcd_abcde", seq_len=20, batch_size=20)
 
-    rnn = RNN(len(train_data["char_to_id"]), depth=5, width=5)
+    rnn = RNN(len(train_data["char_to_id"]), depth=5, width=10)
 
     plotter = TrainingPlotter(
+        title="one-hot",
         depth=rnn.depth,
         hlines=[
             (train_data["entropy_unif"], "red", "Uniform Entropy"),
