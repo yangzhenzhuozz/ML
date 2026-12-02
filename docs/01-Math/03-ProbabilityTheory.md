@@ -100,7 +100,12 @@ $$P(A|B)=\frac{P(AB)}{P(B)}=\frac{P(B|A)P(A)}{P(B)}$$
 贝叶斯公式解决了这样一个问题：
 
 - 先验概率：在尚未考虑事件 B 是否发生时，事件 A 的原始概率。
-- 似然：在已知观察结果 B 的情况下，衡量概率模型对该观察结果的支持程度（$P(B|A)$ 可以理解成似然）。
+- 似然：在某个分布参数下，事件的发生概率。
+    > 比如假设抛硬币正面概率有 $p=0.5$，连续2次正面的概率为 $P(\text{两次正面} \mid {p=0.5})$，和条件概率类似，都是写成 $P(B \mid A)$，但是是完全不同看待角度
+    >
+    > - 条件概率：已知A发生了，求B发生的概率，通常都是在研究A固定时，不同B的发生概率（B的发生概率）
+    > - 似然：已知B发生了，在条件A下的概率，通常研究B确定发生了，以不同的A作为条件时的合理性（似然只衡量不同参数 $A$ 的相对合理性；固定 $B$ 后，让 $A$ 取遍所有可能值并累加对应的似然值 $P(B \mid A)$，总和并不等于 1）
+    >   在相同的A、B下，条件概率和似然的数值是一样的，但是他们研究的对象是不同的
 - 后验概率：在已知 B 发生后，根据 A 与 B 的关联程度，重新计算 A 发生的概率。
 
 贝叶斯公式告诉我们，事件A的原始概率并不是真实发生概率，后验概率需要通过观测结果和似然进行修正。
@@ -315,7 +320,7 @@ $$
 
 $C_2=-\frac{1}{2}\ln \frac{\pi}{C_1}$
 
-这时候我们带入原式得到
+这时候我们代入原式得到
 
 $$
 \begin{aligned}
@@ -606,7 +611,7 @@ $$\lim_{n \to \infty}P(|\frac{1}{n}\sum_{i=1}^n X_i-\frac{1}{n}\sum_{i=1}^n E(X_
 > P(|Y_n-\mu|\ge \epsilon) \le \frac{D(Y_n)}{\epsilon^2}
 > $$
 >
-> 我们把 $Y_n$ 带入切比雪夫不等式中有
+> 我们把 $Y_n$ 代入切比雪夫不等式中有
 >
 > $$
 > P(|\frac{1}{n}\sum_{i=1}^n X_i- \frac{1}{n}\sum_{i=1}^n E(X_i)|\ge \epsilon) \le \frac{\sum\limits_{i=1}^n D(X_i)}{n^2\epsilon^2} \le \frac{nc}{n^2\epsilon^2}
@@ -641,7 +646,7 @@ $$\lim_{n \to \infty}P(|\frac{1}{n}\sum_{i=1}^n X_i-\frac{1}{n}\sum_{i=1}^n E(X_
 
 $$\lim_{n \to \infty}P(|\frac{1}{n}\sum_{i=1}^n X_i-p|<\epsilon)=1$$
 
-在n重伯努利试验中，$E(X_i)=p$，带入切比雪夫大数定理中即可得到
+在n重伯努利试验中，$E(X_i)=p$，代入切比雪夫大数定理中即可得到
 
 ### 中心极限定理（Central Limit Theorem, CLT）
 
@@ -675,7 +680,7 @@ $$\lim_{n \to \infty}\left(\frac{\sum\limits_{i=1}^n X_i-n\mu}{\sqrt{n}\sigma}\r
 >
 > 解：
 >
-> 1. 因为伯努利分布 $B(1,p)$ 满足 $E(X)=p$，样本的一阶原点矩为 $\bar X=\frac{1}{n}\sum\limits_{i=1}^nX_i$，总体X只有一个参数p，用样本一阶原点矩带入得p的矩估计量为 $\hat p= \bar X$
+> 1. 因为伯努利分布 $B(1,p)$ 满足 $E(X)=p$，样本的一阶原点矩为 $\bar X=\frac{1}{n}\sum\limits_{i=1}^nX_i$，总体X只有一个参数p，用样本一阶原点矩代入得p的矩估计量为 $\hat p= \bar X$
 > 2. 高斯分布的一阶原点矩为 $\mu$，二阶原点矩为 $\sigma^2+\mu^2$，所以我们只需要分别计算样本的一二阶原点矩即可得到总体X的两个参数矩估计量。
 >    $\hat \mu=\bar X$
 >    $\hat \sigma=\sqrt{\overline{X^2}-{\bar X}^2}$ （因为 $\sigma$ 应该取大于0的值）
@@ -794,7 +799,7 @@ $$\lim_{n \to \infty}\left(\frac{\sum\limits_{i=1}^n X_i-n\mu}{\sqrt{n}\sigma}\r
 >
 > 在正态分布中，$\sigma>0$，我们一般把 $\sigma^2$ 做为一个参数，不用细化到 $\sigma=\sqrt{\sigma^2}$
 >
-> 因为我们前面已经算出 $\hat \mu=\bar x$，带入上面方程得
+> 因为我们前面已经算出 $\hat \mu=\bar x$，代入上面方程得
 >
 > $$\hat \sigma ^2 = \frac{\sum\limits_{i=1}^n(x_i-\bar x)^2}{n}$$
 
@@ -892,6 +897,143 @@ $$p_i = \frac{r_i}{n}$$
 - 类别概率的 MLE：输出每个类别在训练样本中的经验频率。
 - 最大概率类别：选择经验频率最高的那个类别，也就是训练样本中出现次数最多的类别。
 
+### 似然角度下的高斯分布
+
+假设我们有 $n$ 个测量数据，我们假设真实值为 $\theta$，其中 $\epsilon_i=x_i-\theta$，那么我们做出如下假设：
+
+1. 误差值相等的时候，偏正和偏负是等概率的，概率密度函数也相等，即 $f(\epsilon)=f(-\epsilon)$
+2. 越靠近真实值的概率越大，即 $0 \le a \lt b$ 时，有 $f(0) \gt f(a) \gt f(b)$
+3. 假设概率密度函数 $f(\epsilon)$ 一阶连续可导，且 $f(\epsilon) > 0$
+4. 最大似然：当前的测量数据是最合理的，当估计值取样本平均值（即 $\sum \epsilon_i=0$）时，似然函数取得最大值。
+
+我们列出似然函数
+
+$$
+\ln L=\sum_{i=1}^n \ln f(\epsilon_i)
+$$
+
+两边对参数 $\theta$ 求导得
+
+$$
+\begin{aligned}
+    (\ln L)' &= \sum_{i=1}^n \frac{f'(\epsilon_i)}{f(\epsilon_i)}\frac{d \epsilon_i}{d \theta}  \\
+             &= \sum_{i=1}^n \frac{f'(\epsilon_i)}{f(\epsilon_i)}\cdot(-1)
+\end{aligned}
+$$
+
+设 $g(x)=\frac{f'(x)}{f(x)}$
+
+于是得到
+
+1. $\sum \epsilon_i =0$
+2. $\sum -g(\epsilon_i)=0 \implies \sum g(\epsilon_i)=0$
+
+然后根据 $\sum \epsilon_i =0$ 推导出函数 $g$ 的可加性和齐次性
+
+设n=2 则有 $\epsilon_1+\epsilon_2=0$，所以 $-\epsilon_2=\epsilon_1$
+
+又因为 $g(\epsilon_1)+g(\epsilon_2)=0$，所以有
+
+$$
+\begin{aligned}
+    g(\epsilon_1) &= -g(\epsilon_2) \\
+                  &= -g(-\epsilon_1)
+\end{aligned}
+$$
+
+设n=3 则有 $\epsilon_1+\epsilon_2+\epsilon_3=0$，所以 $\epsilon_3=-(\epsilon_1+\epsilon_2)$
+
+又因为 $g(\epsilon_1)+g(\epsilon_2)+g(\epsilon_3)=0$，所以有
+
+$$
+\begin{aligned}
+    g(\epsilon_1)+g(\epsilon_2) &= -g(\epsilon_3) \\
+                                &= -g(-(\epsilon_1+\epsilon_2)) \\
+                                &= g(\epsilon_1+\epsilon_2)
+\end{aligned}
+$$
+
+因为一元连续函数可加必定齐次，我们得到 $g(x)=Cx$，接下来只要解微分方程 $\frac{f'(x)}{f(x)}=Cx$，微分方程的通解是 $f(\epsilon) = A e^{\frac{1}{2}C\epsilon^2}$。
+由假设 2（单调递减性），当 $\epsilon > 0$ 时 $f'(\epsilon) < 0$，因此 $g(\epsilon) = C\epsilon < 0$，从而确定常数 $C < 0$。令 $C = -\frac{1}{\sigma^2}$，再利用概率密度积分为 $1$（高斯积分）求出归一化常数 $A = \frac{1}{\sqrt{2\pi}\sigma}$，最后将 $\epsilon = x - \mu$ 代回即可。
+
+$$
+f(x)=\frac{1}{\sqrt{2\pi} \sigma} e ^{-\frac{(x-\mu)^2}{2\sigma^2}}
+$$
+
+### 似然角度下的拉普拉斯分布
+
+假设我们有 $n$ 个测量数据，我们假设真实值为 $\theta$，其中 $\epsilon_i=x_i-\theta$，那么我们做出如下假设：
+
+1. 误差值相等的时候，偏正和偏负是等概率的，概率密度函数也相等，即 $f(\epsilon)=f(-\epsilon)$
+2. 越靠近真实值的概率越大，即 $0 \lt a \lt b$ 时，有 $f(0) \gt f(a) \gt f(b)$
+3. 假设概率密度函数 $f(\epsilon)$ 处处连续，在 $\epsilon \ne 0$ 时一阶连续可导，且 $f(\epsilon) > 0$ （即允许在 $\epsilon=0$ 处有尖点）
+4. 最大似然：当前的测量数据是最合理的，当估计值取样本中位数时，似然函数取得最大值（假设有偶数个样本已经排好序，下标从1开始计算，那么第 $\frac{n}{2}$ 和 $\frac{n}{2}+1$ 中间任意插入一个假想值都是中位数）。
+
+我们同样的列出似然函数 $L$ 然后取对数得到
+
+$$
+(\ln L(\theta))'= \sum_{i=1}^n \frac{f'(\epsilon_i)}{f(\epsilon_i)}\cdot(-1)
+$$
+
+设 $g(x)=\frac{f'(x)}{f(x)}$ 得到 $\sum -g(\epsilon_i)=0 \implies \sum g(\epsilon_i)=0$
+
+对概率密度函数对称性恒等式 $f(x)=f(-x)$ 两边求导得到 $f'(x)=-f'(-x)$。进而得到
+
+$$
+g(-x)=\frac{f'(-x)}{f(-x)}=\frac{-f'(x)}{f(x)}=-g(x)
+$$
+
+注意：_$f'(x)$ 不是求导的动作，$f'$ 是一个函数，所以不要看到 $f'(-x)$ 就想成是对 $f(-x)$ 求导，这是很多数学初学者容易犯的错，对 $f(-x)$ 求导会写成 $[f(-x)]'$_
+
+接下来我们利用中位数假设
+
+假设现有2个测量样本 $\set{x_1,x_2}$ 已经从小到大排序（即 $x_1 \le x_2$），则有
+
+1. $g(\epsilon_1)+g(\epsilon_2)=0$
+2. $\epsilon_1 \le 0 \le \epsilon_2$
+
+并且因为中位数假设的存在 $\theta \in [x_1,x_2]$，不管 $\epsilon_1$ 和 $\epsilon_2$ 怎么变化，只要有 $\epsilon_1 \le 0 \le \epsilon_2$，恒有 $g(\epsilon_1)+g(\epsilon_2) \equiv 0$。如果我们让 $\epsilon_2$ 不动，设 $g(\epsilon_2)=C$，$\epsilon_1$ 在小于0的任意位置随便移动，可以看出 $g(\epsilon_1) \equiv -C$。 通过上式中分别固定 $\epsilon_1$ 和 $\epsilon_2$，可以得到一个结论：在0点两侧 $g(x)$ 都是定值，并且有
+
+$$
+g(x)=\begin{cases}
+    C & x \gt 0 \\
+    -C & x \lt 0 \\
+\end{cases}
+$$
+
+我们解微分方程得到
+
+$$
+ f(\epsilon)=\begin{cases}
+    Ae^{C\epsilon} & \epsilon \gt 0 \\
+    Ae^{-C\epsilon} & \epsilon \lt 0
+ \end{cases}
+$$
+
+在0点两侧，$C$ 分别取 $C$ 和 $-C$。并且因为总概率为1，所以我们需要在整个实数域上积分，并且因为对称性，得到：
+
+$$
+    \int_{-\infty}^0 Ae^{-C\epsilon} d\epsilon=0.5 \quad \text{和} \quad \int_{0}^\infty Ae^{C\epsilon} d\epsilon=0.5
+$$
+
+左边用牛顿-莱布尼茨公式得到 $[-\frac{A}{C}e^{-Cx}]_{-\infty}^0=0.5$，当 $C \gt 0$ 时，$x \to -\infty$ 有 $-Cx \to \infty$
+
+$$
+[-\frac{A}{C}e^{-Cx}]_{-\infty}^0=-\frac{A}{C}-\infty=0.5
+$$
+
+方程无解，所以必须有 $C \lt 0$，此时有
+
+$$
+[-\frac{A}{C}e^{-Cx}]_{-\infty}^0=-\frac{A}{C}-0=0.5
+$$
+
+得到 $A=-\frac{C}{2}$，并且代入右边也成立。一般大家都令 $C=-\frac{1}{b} \lt 0$ 后把拉普拉斯分布写为
+
+$$
+f(x)=\frac{1}{2b} e ^{-\frac{\vert x-\theta \vert}{b}}
+$$
+
 ## 极大似然估计法与机器学习损失函数的推导
 
 ### 均方误差（MSE）
@@ -923,7 +1065,7 @@ $$\operatorname{Loss}=\sum_{i=1}^n\delta_i^2$$
 
 $$L(p)=\prod_{i=1}^n p^{y_i}(1-p)^{1-yi}$$
 
-我们把模型的输出带入似然函数得到
+我们把模型的输出代入似然函数得到
 
 $$L(p)=\prod_{i=1}^n \hat{y_i}^{y_i}(1-\hat{y_i})^{1-yi}$$
 
@@ -1009,7 +1151,7 @@ $$L=C_{10}^8 p^8(1-p)^2$$
 然后上贝叶斯公式
 $$P(p|D)=\frac{P(D|p)P(p)}{P(D)}$$
 
-发现 $P(D)$ 好像不怎么直观，所以我们用上贝叶斯公式得全概率形式
+发现 $P(D)$ 好像不怎么直观，所以我们用上贝叶斯公式的全概率形式
 
 $$P(p_i|D)=\frac{P(D|p_i)P(p_i)}{\sum\limits_{j=1}^3[P(D|p_j)P(p_j)]}$$
 则
@@ -1052,7 +1194,7 @@ $$f_{X|Y}(x|y)=\frac{f_{Y|X}(y|x)f_X(x)}{f_Y(y)}$$
 因为
 
 $$f_Y(y)=\int_{-\infty}^\infty f(x,y) dx $$
-$$f(x,y)=f\_{Y|X}(y|x)f_X(x) $$
+$$f(x,y)=f_{Y|X}(y|x)f_X(x) $$
 
 得到
 
@@ -1070,7 +1212,9 @@ $$f(\theta|D) = \frac{f(D|\theta)f(\theta)}{f(D)}=\frac{f(D|\theta)f(\theta)}{\i
 
 其中 $D$ 是已知样本，$\theta$ 是模型的参数。
 
-分母 $f(D)$ 是在把参数 $\theta$ 所有可能值考虑进去的概率，所以是一个大于0的常数（可以参考前面说的抛硬币例子，并且从数学的角度考虑，对 $\theta$ 积分之后，会消掉 $\theta$），所以我们在设计损失函数的时候可以只考虑分子，和MLE类似，我们取负对数得到
+分母 $f(D)$ 是在把参数 $\theta$ 所有可能值考虑进去的概率，所以是一个大于0的常数（可以参考前面说的抛硬币例子），并且 $\theta$ 积分之后，会消掉 $\theta$（对一个确定函数 $f$ 在一个确定区间积分，其结果是固定的，即 $\int_{-\infty}^\infty f(D|\theta)f(\theta)d\theta$ 变成了和 $D$ 相关的函数，和 $\theta$ 无关，而 $D$ 又是一个确定的值）。
+
+MAP 的目标是找到一个参数 $\theta$，使得后验概率 $f(\theta\vert{}D)$ 最大化。由于分母与 $\theta$ 无关，最大化后验概率等价于最大化分子 $f(D\vert{}\theta)f(\theta)$，进而等价于最小化它的负对数。所以我们在设计损失函数的时候可以只考虑分子。和MLE类似，我们取负对数得到
 
 $$
 \begin{aligned}
@@ -1079,7 +1223,7 @@ $$
 \end{aligned}
 $$
 
-设当前的参数为 $\theta=(\omega_1,\omega_2,\dots,\omega_n)$，$-\ln f(D|\theta)$ 就是似然度，我们已经很熟悉了，而 $f(\theta)$ 则是先验概率，有
+设当前的参数为 $\theta=(\omega_1,\omega_2,\dots,\omega_n)$，$-\ln f(D|\theta)$ 就是负对数似然，我们已经很熟悉了，而 $f(\theta)$ 则是先验概率，有
 
 $$f(\theta)=\prod_{i=1}^n p(\omega_i)$$
 
@@ -1087,35 +1231,51 @@ $$f(\theta)=\prod_{i=1}^n p(\omega_i)$$
 
 $$\ln f(\theta)=\sum_{i=1}^n \ln p(\omega_i)$$
 
-如果我们假设每个 $\omega$ 都有 $\omega_i \sim N(0,\sigma_i^2)$ （每个参数的平均值都为0，但是各自方差不一样），则有
+### L2 正则化
+
+如果我们假设每个 $\omega$ 都有 $\omega_i \sim N(0,\sigma^2)$ （参数同分布，均值为0），则有
 
 $$
 \begin{aligned}
-    \ln f(\theta) &=\sum_{i=1}^n \ln\left[\frac{1}{\sqrt{2\pi}\sigma_i}e^{-\frac{\omega_i^2}{2\sigma_i^2}}\right] \\
-                  &=\sum_{i=1}^n \left\{ \ln \frac{1}{\sqrt{2\pi}}-\ln \sigma_i -\frac{\omega_i^2}{2\sigma_i^2}  \right\}
+    \ln f(\theta) &=\sum_{i=1}^n \ln\left[\frac{1}{\sqrt{2\pi}\sigma}e^{-\frac{\omega_i^2}{2\sigma^2}}\right] \\
+                  &=\sum_{i=1}^n \left[ \ln\frac{1}{\sqrt{2\pi}\sigma}+ \ln e^{-\frac{\omega_i^2}{2\sigma^2}}\right] \\
+                  &=\sum_{i=1}^n \left[ \ln \frac{1}{\sqrt{2\pi}\sigma}  -\frac{\omega_i^2}{2\sigma^2}  \right] \\
+                  &= n \ln \frac{1}{\sqrt{2\pi}\sigma} -\frac{1}{2\sigma^2}\sum_{i=1}^n \omega_i^2
 \end{aligned}
 $$
 
-因为 $\sigma_i$ 是我们预设的参数属性，和 $\omega_i$ 无关，所以我们重点关注
+因为 $\sigma$ 是我们假设的参数分布属性，属于概率模型的超参，在计算中可以当成常数使用。令 $\lambda=\frac{1}{2\sigma^2}$，则 $n \ln \frac{1}{\sqrt{2\pi}\sigma}$ 也是一个常数 $C$，带入得到
 
 $$
-\sum_{i=1}^n -\frac{\omega_i^2}{2\sigma_i^2}
+\ln f(\theta) =C -\lambda \sum_{i=1}^n \omega_i^2
 $$
 
-这一部分，并且如果我们假设所有的 $\sigma_i^2$ 一样，那么就变成了
+代入 Loss函数，L2正则化的MAP为
 
 $$
--\frac{1}{2\sigma^2} \sum_{i=1}^n \omega_i^2
+\operatorname{Loss}=-\ln f(D|\theta)-C+\lambda \sum_{i=1}^n \omega_i^2
 $$
 
-令 $\lambda=\frac{1}{2\sigma_i^2}$，得
+其中 $-\ln f(D|\theta)$ 就是我们在用MLE方法得到的负对数似然 $\operatorname{NLL}$，$\lambda>0$ 是正则化系数，如果我们的Loss 是设计给机器学习用的，因为要计算导数，常数求导结果为0，所以上面的Loss可以简化为
 
 $$
-\ln f(\theta) \propto -\lambda \sum_{i=1}^n \omega_i^2
+\operatorname{Loss}= \operatorname{NLL} +\lambda \sum_{i=1}^n \omega_i^2
 $$
 
-带入 Loss函数得，L2正则化的MAP为
+### L1 正则化
 
-$$\operatorname{Loss}=\operatorname{MLE}+\lambda \sum_{i=1}^n \omega_i^2$$
+如果我们假设每个 $\omega$ 都有 $\omega_i \sim L(0,b)$（每个参数的中位数都是0，同分布），则有
 
-其中 $\operatorname{MLE}$ 表示负对数似然项 $-\ln f(D|\theta)$，$\lambda>0$ 是正则化系数。
+$$
+\begin{aligned}
+    \ln f(\theta) &= \sum_{i=1}^n \ln \left[ \frac{1}{2b} e ^{-\frac{\vert \omega_i \vert}{b}} \right] \\
+                  &= \sum_{i=1}^n \left ( \ln  \frac{1}{2b} - \frac{\vert \omega_i \vert}{b} \right) \\
+                  &= \sum_{i=1}^n \ln  \frac{1}{2b} - \frac{1}{b}\sum_{i=1}^n \vert \omega_i \vert
+\end{aligned}
+$$
+
+同理，如果我们是用在机器学习上，可以令 $\lambda=\frac{1}{b}$，Loss可以简化为
+
+$$
+\operatorname{Loss}= \operatorname{NLL} + \lambda \sum_{i=1}^n \vert \omega_i \vert
+$$
