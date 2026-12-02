@@ -1,11 +1,12 @@
 import readline  # 导入此模块会自动接管 input() 并启用历史记录
 
+# -----引入曲线绘制代码-----
 from pathlib import Path
 import sys
 
-# 自动找到当前脚本的上一级目录并加入路径
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from util.TrainingPlotter import TrainingPlotter
+# -----引入曲线绘制代码-----
 
 
 from typing import Sequence, cast
@@ -276,7 +277,7 @@ def main():
     abcde
     这种字符三角形
     """
-    train_data = DataHelper.build("a_ab_abc_abcd_abcde", seq_len=20, batch_size=20)
+    train_data = DataHelper.build("a_ab_abc_abcd_abcde_", seq_len=20, batch_size=20)
 
     rnn = RNN(len(train_data["char_to_id"]), depth=5, width=10)
 
