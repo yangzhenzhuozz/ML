@@ -433,13 +433,13 @@ Node out = tmp.add(a);
 - **演示程序**：训练 `2 → sigmoid(4) → sigmoid(1)` 的 MLP 学 XOR，loss 从 $0.31$ 直降到 $\sim 10^{-4}$，四组输入全对；
 - **单元测试** 24 个，守护每一步的正确性。
 
-由于完整代码较长，正文不整段粘贴，可以自行下载：[torch-code.zip](/code/torch-code.zip)。内含三个文件：
+由于完整代码较长，正文不整段粘贴。完整示例位于 `code/08-Torch/` 目录，内含三个文件：
 
 - `torch.ts`：引擎本体（张量、广播、自动求导）
 - `demo-xor.ts`：训练 XOR 的完整示例
 - `torch.test.ts`：24 个单元测试
 
-下载解压后把三个文件放到**同一目录**，运行：
+进入 `code/08-Torch/` 目录后运行：
 
 ```bash
 node demo-xor.ts            # 训练 XOR，loss 从 ~0.31 降到 ~1e-4，四组输入全对

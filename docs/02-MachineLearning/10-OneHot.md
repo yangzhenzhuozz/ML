@@ -30,6 +30,6 @@ abc
 abcd
 ```
 
-这种字母组成的三角形，可以自行下载：[one-hot-code.zip](/code/one-hot-code.zip)
+这种字母组成的三角形，代码见 `code/10-one-hot/one-hot.py`。
 
 在训练完成后，我们可以在控制台输入`_ab_`，看接下来的模型预测。

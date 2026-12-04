@@ -438,8 +438,37 @@ $$D(x)=\int_{-\infty}^\infty(x-\int_{-\infty}^\infty tf(t)dt)^2f(x)dx$$
 
 1. $D(X)=0$ 的充要条件是 $P(X=c)=1$，即X服从参数为c的退化分布。
 2. $D(kX+c)=k^2D(X)$，其中k、c为常数。
-3. $D(X \pm Y)=D(X)+D(Y) \pm 2E{[X-E(X)][Y-E(Y)]}$
+3. $D(X \pm Y)=D(X)+D(Y) \pm 2E\{[X-E(X)][Y-E(Y)]\}$
     1. 如果XY是相互独立的随机变量，因为 $E{[X-E(X)][Y-E(Y)]}=[E(X)-E(X)][E(Y)-E(Y)]=0$ （只有相互独立的随机变量期望才能拆分相乘）。则有 $D(X \pm Y)=D(X)+D(Y)$
+
+### 标准化
+
+很多时候，我们需要研究随机变量的分布形状，但并不关心它的位置（期望）和变化幅度（标准差）。这时可以通过平移和缩放，把它变换成期望为 $0$、标准差为 $1$ 的变量，便于统一研究，这个过程就叫标准化。
+
+设随机变量 $X$ 的期望为 $E(X)$，标准差为 $\sigma = \sqrt{D(X)}$（且 $\sigma > 0$），我们构造标准化后的新变量 $Y$：
+
+1. 平移（让期望为 0）：先减去期望，得到 $X - E(X)$
+2. 缩放（让标准差为 1）：再除以 $X$ 的标准差 $\sigma$，得到最终的标准化变量：
+   $$Y=\frac{X-E(X)}{\sigma }$$
+
+此时随机变量 $Y$ 的期望为：
+
+$$
+E(Y)=E\left[\frac{X-E(X)}{\sigma}\right]=\frac{E(X)-E(X)}{\sigma}=0
+$$
+
+方差为：
+
+$$
+\begin{aligned}
+    D(Y) &= D \left(\frac{X-E(X)}{\sigma}\right)=\frac{D(X-E(X))}{\sigma^2} \\
+         &= \frac{D(X)+D[E(X)]-2E \{  [X-E(X)] \big[ E(X)-E[E(X)] \big] \}  }{\sigma^2} \\
+         &= \frac{D(X)}{\sigma^2} \\
+         &= 1
+\end{aligned}
+$$
+
+所以标准差也是1。随机变量 $Y$ 就变成了期望为 $0$、标准差为 $1$ 的标准变量，且保留了原变量 $X$ 的分布形状。
 
 ### 协方差
 
@@ -1194,7 +1223,7 @@ $$f_{X|Y}(x|y)=\frac{f_{Y|X}(y|x)f_X(x)}{f_Y(y)}$$
 因为
 
 $$f_Y(y)=\int_{-\infty}^\infty f(x,y) dx $$
-$$f(x,y)=f_{Y|X}(y|x)f_X(x) $$
+$$f(x,y)=f\_{Y|X}(y|x)f_X(x) $$
 
 得到
 
