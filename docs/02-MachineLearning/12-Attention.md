@@ -204,6 +204,31 @@ $$
 
 我们每次前向传播的时候，让历史K、V也参与到推理，即每次推理的时候得到了Q、K、V信息，我们就把本次前向传播得到的K、V添加为历史参考数据，这样就得到了动态长度注意力机制。
 
+架构如下：
+
+```mermaid
+flowchart LR
+
+x((x)) --> embed1[embed] --[向量]--> MLP_Q
+x_his((历史x)) --> embed2[embed] --> MLP_K & MLP_V
+
+x -.->|追加/更新| x_his
+
+MLP_Q --> Q
+MLP_K --> K
+MLP_V --> V
+
+subgraph Attention [Attention]
+    Q & K --> Softmax(["$$\operatorname{Softmax}(\frac{Q·K}{\sqrt{d_k} })$$"])
+    Softmax --[权重]--> weight([对V加权])
+    V --> weight
+end
+
+weight --> out_MLP --> y
+```
+
+在训练的时候，我们缓存历史输入x，并使用x列表和最新参数更新K、V向量列表。
+
 代码：`code/12-Attention/Dynamic_Attention.py`
 
 ### 掩码
