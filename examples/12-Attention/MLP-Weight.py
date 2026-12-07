@@ -9,7 +9,6 @@ from util.TrainingPlotter import TrainingPlotter
 
 # -----引入曲线绘制代码-----
 
-import math
 
 import torch
 from torch import Tensor
@@ -19,17 +18,13 @@ torch.manual_seed(42)  # 固定随机种子以便复现
 
 
 class Model:
-    device = "cuda" if torch.cuda.is_available() else "cpu"
-    mlp_layers: list[Tensor] = []
-    out_layer: Tensor
-    history: Tensor
-
     def __init__(self, width: int, depth: int, history: list[float]) -> None:
         """
         MLP的参数矩阵结构：
         每一行为 ω_n,b
         """
-
+        self.device = "cuda" if torch.cuda.is_available() else "cpu"
+        self.mlp_layers: list[Tensor] = []
         # 第一层只接受1个输入标量，每一行为变量权重+bias=2
         self.mlp_layers.append(
             (torch.rand((width, 2), device=self.device) * 0.1).requires_grad_()
@@ -142,4 +137,4 @@ for epoch in range(500):
     epoch_loss, grad_normal = model.train(para["xs"], para["ys"], learning_rate=0.3)
     plotter.update(epoch + 1, epoch_loss, grad_normal)
 
-input()
+input("按任意键结束")
