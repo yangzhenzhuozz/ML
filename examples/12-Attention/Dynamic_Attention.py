@@ -15,6 +15,7 @@ import torch
 from torch import SymInt, Tensor, dtype, layout
 from torch.nn import functional as F
 
+
 import math
 
 torch.manual_seed(42)  # 固定随机种子以便复现
@@ -42,6 +43,56 @@ class Helper:
             "mean_base": mean_base,
             "var_manual": var_manual,
         }
+
+
+class Adam:
+    def __init__(self, ts: Sequence[Tensor]) -> None:
+        self.beta1 = 0.9
+        self.beta2 = 0.999
+        self.rn = 1e-3
+
+        self.t = 0
+        self.ts = ts
+        self.num = len(ts)
+        self.m = [torch.zeros_like(x) for x in ts]
+        self.v = [torch.zeros_like(x) for x in ts]
+
+    def zero(self):
+        self.t = 0
+        for t in self.m:
+            t.zero_()
+        for t in self.v:
+            t.zero_()
+
+    def zero_grad(self):
+        for t in self.ts:
+            if t.grad is not None:
+                t.grad.zero_()
+
+    def step(self):
+        with torch.no_grad():
+            self.t += 1
+            eta = self.rn
+            t = self.t
+            epsilon = 1e-8
+            beta1 = self.beta1
+            beta2 = self.beta2
+            for idx in range(self.num):
+                tensor = self.ts[idx]
+                grad = tensor.grad
+                m = self.m[idx]
+                v = self.v[idx]
+
+                assert grad is not None
+                m = m * beta1 + grad * (1 - beta1)
+                v = v * beta2 + grad**2 * (1 - beta2)
+                self.m[idx] = m
+                self.v[idx] = v
+
+                _m = m / (1 - beta1**t)
+                _v = v / (1 - beta2**t)
+
+                tensor -= eta * (_m / (_v.sqrt() + epsilon))
 
 
 class Model:
@@ -74,6 +125,10 @@ class Model:
         self.q_mlp = init_mlp(mlp_depth)
         self.k_mlp = init_mlp(mlp_depth)
         self.v_mlp = init_mlp(mlp_depth)
+
+        self.adam = torch.optim.Adam(
+            self.embeding_mlp + self.output_mlp + self.q_mlp + self.k_mlp + self.v_mlp
+        )
 
         self.history_x: Tensor | None = None
 
@@ -142,23 +197,9 @@ class Model:
             torch.tensor([[[y]] for y in ys], dtype=torch.float, device=self.device),
         )
         loss.backward()
-
+        self.adam.step()
+        self.adam.zero_grad()
         grad_normal = []
-        with torch.no_grad():
-
-            def update_mlp(mlp: list[Tensor]):
-                for t in mlp:
-                    assert t.grad is not None
-                    grad_normal.append(t.grad.norm().item())
-                    t -= learning_rate * t.grad
-                    t.grad = None
-
-            update_mlp(self.embeding_mlp)
-            update_mlp(self.q_mlp)
-            update_mlp(self.k_mlp)
-            update_mlp(self.v_mlp)
-            update_mlp(self.output_mlp)
-
         return loss, logits, weight, grad_normal
 
 
@@ -168,7 +209,6 @@ depth = 2
 
 plotter = TrainingPlotter(
     title="测试模型",
-    depth=depth * 5,
     hlines=[
         (para["mean_base"], "red", "中值"),
         (para["var_manual"], "orange", "样本方差"),
@@ -191,7 +231,7 @@ for epoch in range(epochs):
         xs_t = [seq[t] for seq in xs_seqs]
         ys_t = [seq[t] for seq in ys_seqs]
         loss, logits, weight, grad_normal = model.train(xs_t, ys_t, learning_rate=0.01)
-        plotter.update(step, loss.item(), grad_normal)
+        plotter.update(step, loss.item())
         step += 1
 
 input("按任意键结束")
