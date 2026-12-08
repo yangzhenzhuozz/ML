@@ -3,6 +3,7 @@ import random
 # -----引入曲线绘制代码-----
 from pathlib import Path
 import sys
+from typing import Sequence
 
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from util.TrainingPlotter import TrainingPlotter
@@ -11,7 +12,7 @@ from util.TrainingPlotter import TrainingPlotter
 
 
 import torch
-from torch import Tensor
+from torch import SymInt, Tensor, dtype, layout
 from torch.nn import functional as F
 
 import math
@@ -21,9 +22,11 @@ torch.manual_seed(42)  # 固定随机种子以便复现
 
 class Helper:
     @staticmethod
-    def build(num_seqs: int = 5, seq_len: int = 50):
+    def build(num_seqs: int = 5, seq_len: int = 50, scaler=1):
         # 形状: (num_seqs, seq_len)，每一行是一条序列，每一列是一个时间步
-        xs_seqs = [[random.random() for _ in range(seq_len)] for _ in range(num_seqs)]
+        xs_seqs = [
+            [random.random() * scaler for _ in range(seq_len)] for _ in range(num_seqs)
+        ]
         ys_seqs = [[x * x for x in seq] for seq in xs_seqs]
 
         flat_ys = [y for seq in ys_seqs for y in seq]
@@ -40,59 +43,46 @@ class Helper:
             "var_manual": var_manual,
         }
 
-    @staticmethod
-    def shuffle_sync(xs: list[float], ys: list[float]):
-        # 1. 打包成样本对并随机打乱
-        paired = list(zip(xs, ys))
-        random.shuffle(paired)
-
-        # 2. 拆包还原为同步打乱后的 xs 和 ys（处理空列表边界情况）
-        if not paired:
-            return [], []
-        xs_shuffled, ys_shuffled = zip(*paired)
-        return list(xs_shuffled), list(ys_shuffled)
-
 
 class Model:
     def __init__(self, mlp_depth: int, dimension: int) -> None:
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
         self.sqrt_d_k = math.sqrt(dimension)
-        self.input_mlp = [
+
+        def r_tensor(size: Sequence[int | SymInt]):
+            return (
+                torch.rand(
+                    size,
+                    dtype=torch.float,
+                    device=self.device,
+                )
+                * 0.2
+                - 0.1
+            ).requires_grad_()
+
+        def init_mlp(depth):
+            # 前一层输出向量的权重+bias=dimension+1
+            return [r_tensor((1, dimension, dimension + 1)) for _ in range(depth)]
+
+        self.embeding_mlp = [
             # 输入标量的权重+bias=2
-            torch.rand(
-                (1, dimension, 2), dtype=torch.float, device=self.device
-            ).requires_grad_(),
-        ]
-        self.q_mlp = [
-            # 前一层输出向量的权重+bias=dimension+1
-            torch.rand(
-                (1, dimension, dimension + 1), dtype=torch.float, device=self.device
-            ).requires_grad_()
-            for _ in range(mlp_depth)
-        ]
-        self.k_mlp = [
-            # 前一层输出向量的权重+bias=dimension+1
-            torch.rand(
-                (1, dimension, dimension + 1), dtype=torch.float, device=self.device
-            ).requires_grad_()
-            for _ in range(mlp_depth)
-        ]
-        self.v_mlp = [
-            # 前一层输出向量的权重+bias=dimension+1
-            torch.rand(
-                (1, dimension, dimension + 1), dtype=torch.float, device=self.device
-            ).requires_grad_()
-            for _ in range(mlp_depth)
-        ]
+            r_tensor((1, dimension, 2))
+        ] + init_mlp(mlp_depth - 1)
 
-        self.history_k: list[list[float]] = []
-        self.history_v: list[list[float]] = []
+        self.output_mlp = init_mlp(mlp_depth - 1) + [r_tensor((1, 1, dimension + 1))]
 
-    def forward(self, batch_x: list[float], batch_y: list[float] | None):
+        self.q_mlp = init_mlp(mlp_depth)
+        self.k_mlp = init_mlp(mlp_depth)
+        self.v_mlp = init_mlp(mlp_depth)
+
+        self.history_x: Tensor | None = None
+
+    def forward(self, batch_x: list[float], training=False):
         """
-        n 序列长度
-        d 向量维度
         b 批次大小
+        d 向量维度
+        n 序列长度
+        (b,d,n)
         """
 
         # MLP的前向传播
@@ -106,91 +96,102 @@ class Model:
                 last_output = F.tanh(linear)
             return last_output
 
-        with torch.set_grad_enabled(batch_y is not None):
-            self.history_k.append(batch_x)
+        with torch.set_grad_enabled(training):
+            input_scalar_tensor = torch.tensor(
+                [[[layer]] for layer in batch_x],
+                dtype=torch.float,
+                device=self.device,
+            ).requires_grad_()
+            if self.history_x is None:
+                self.history_x = input_scalar_tensor
+            else:
+                self.history_x = torch.cat((self.history_x, input_scalar_tensor), dim=2)
 
-            h = mlp_forward(
-                self.input_mlp,
-                torch.tensor(
-                    [[[x for x in batch_x]]],  # 1是留给偏置使用
-                    dtype=torch.float,
-                    device=self.device,
-                ).requires_grad_(),
-            )
+            h = mlp_forward(self.embeding_mlp, input_scalar_tensor)
 
             # q (1,d,b)
             q = mlp_forward(self.q_mlp, h)
 
             # k (n,d,b)
-            k = mlp_forward(
-                self.k_mlp,
-                torch.tensor(
-                    [[[x for x in batch_k]] for batch_k in self.history_k],  # (n,2,b)
-                    dtype=torch.float,
-                    device=self.device,
-                ).requires_grad_(),
-            )
+            k_vecs = mlp_forward(self.embeding_mlp, self.history_x)
+            k = mlp_forward(self.k_mlp, k_vecs)
 
-            v = mlp_forward(
-                self.v_mlp,
-                torch.tensor(
-                    [[[x for x in batch_k]] for batch_k in self.history_k],  # (n,2,b)
-                    dtype=torch.float,
-                    device=self.device,
-                ).requires_grad_(),
-            )
-
+            v_vecs = mlp_forward(self.embeding_mlp, self.history_x)
+            v = mlp_forward(self.v_mlp, v_vecs)
             # torch自动广播
             # 点积/sqrt_d_k，然后归一化
             # weight (n)
-            weight = F.softmax((k * q).sum(keepdim=True, dim=1) / self.sqrt_d_k, dim=1)
+            logits = (k * q).sum(keepdim=True, dim=1) / self.sqrt_d_k
+            weight = F.softmax(logits, dim=2)
 
-            return torch.tensor([])
+            # 用权重混合v向量
+            mix = (v * weight).sum(keepdim=True, dim=2)
+
+            # 用MLP把向量转换成标量
+            out_vec = mlp_forward(self.output_mlp[:-1], mix)
+            # 最后一步不用激活函数，直接使用标量输出
+            out_vec = torch.cat((out_vec, torch.ones_like(out_vec[:, :1, :])), dim=1)
+            out = self.output_mlp[-1:][0] @ out_vec
+
+            return out, logits, weight
 
     def train(self, xs: list[float], ys: list[float], learning_rate: float):
-        out = self.forward(xs, ys)
+        out, logits, weight = self.forward(xs, True)
         loss = F.mse_loss(
             out,
             torch.tensor([[[y]] for y in ys], dtype=torch.float, device=self.device),
         )
         loss.backward()
-        # grad_normal: list[float] = []
-        # with torch.no_grad():
-        #     assert self.encoder.grad is not None
-        #     assert self.decoder.grad is not None
-        #     self.encoder -= learning_rate * self.encoder.grad
-        #     self.decoder -= learning_rate * self.decoder.grad
 
-        #     assert self.encoder.grad is not None
-        #     assert self.decoder.grad is not None
-        #     grad_normal.append(self.encoder.grad.norm().item())
-        #     grad_normal.append(self.decoder.grad.norm().item())
-        #     self.encoder.grad = None  # 清空梯度，避免下轮训练被累加
-        #     self.decoder.grad = None  #
-        # return loss, grad_normal
+        grad_normal = []
+        with torch.no_grad():
+
+            def update_mlp(mlp: list[Tensor]):
+                for t in mlp:
+                    assert t.grad is not None
+                    grad_normal.append(t.grad.norm().item())
+                    t -= learning_rate * t.grad
+                    t.grad = None
+
+            update_mlp(self.embeding_mlp)
+            update_mlp(self.q_mlp)
+            update_mlp(self.k_mlp)
+            update_mlp(self.v_mlp)
+            update_mlp(self.output_mlp)
+
+        return loss, logits, weight, grad_normal
 
 
-learning_rate = 0.3
-para = Helper.build(num_seqs=5, seq_len=50)
+para = Helper.build(num_seqs=5, seq_len=20, scaler=1)
 
-# plotter = TrainingPlotter(
-#     title="测试模型",
-#     depth=2,
-#     hlines=[
-#         (para["mean_base"], "red", "中值"),
-#         (para["var_manual"], "orange", "样本方差"),
-#     ],
-# )
+depth = 2
+
+plotter = TrainingPlotter(
+    title="测试模型",
+    depth=depth * 5,
+    hlines=[
+        (para["mean_base"], "red", "中值"),
+        (para["var_manual"], "orange", "样本方差"),
+    ],
+)
 
 xs_seqs, ys_seqs = para["xs_seqs"], para["ys_seqs"]
 
-model = Model(5, 6)
 
-# 100个序列走50个时间步
-for t in range(len(xs_seqs[0])):
-    xs_t = [seq[t] for seq in xs_seqs]
-    ys_t = [seq[t] for seq in ys_seqs]
-    model.train(xs_t, ys_t, learning_rate)
-    # plotter.update(t + 1, loss.item(), grad_normal)
+model = Model(depth, 32)
+epochs = 100
+step = 1
+for epoch in range(epochs):
+
+    model.history_x = None
+    weight = None
+    logits = None
+
+    for t in range(len(xs_seqs[0])):
+        xs_t = [seq[t] for seq in xs_seqs]
+        ys_t = [seq[t] for seq in ys_seqs]
+        loss, logits, weight, grad_normal = model.train(xs_t, ys_t, learning_rate=0.01)
+        plotter.update(step, loss.item(), grad_normal)
+        step += 1
 
 input("按任意键结束")
