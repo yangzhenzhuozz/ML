@@ -160,27 +160,108 @@ $$
 在梯度接近消失的时候，Adam也能更新参数，而梯度消失时，因为 $\epsilon$ 的存在，参数能正常停止更新。Adam有这几个优秀特性，能有效推进模型训练：
 
 - 梯度累积量大：
-    - 在0附近震荡：分子正负抵消几乎不变，分母平方累积急剧变大，抑制参数更新
-    - 一直离0较远：分子分母同时变大时，分子等效于 $n_1 \Delta g$，分母等效于 $\sqrt{n_2} \Delta g$，会强化更新（这里和后面的参数设计相关）
+    - 在0附近震荡（$E(g)=0$，但是震荡）：分子正负抵消几乎不变，分母平方累积急剧变大，抑制参数更新
+    - 一直离0较远（$E(g) \ne 0$）：
+        - 梯度稳定不变（$D(g)=0$）：因为任何权重累加结果为1，但是参照点的梯度值是定值，所以求和之后就是梯度定值，即 $\frac{\hat{m}_t}{\sqrt{\hat{v}_t}}=1$，这时候Adam能稳定以 $\eta$ 更新（梯度不变，更新步长不变）
+        - 分子分母各有变化时：见下面的参数设计一节
 - 梯度累积量小：
     - 趋近0：能以 $\eta$ 稳定更新步长
     - 等于0：停止更新
 
 ### Adam参数设计
 
+因为
+
+$$
+\begin{aligned}
+    \hat{m}_t=\frac{(1-\beta_1)\sum_{i=1}^t \beta_1^{t-i} g_i}{1-\beta_1^t} \\
+    \hat{v}_t=\frac{(1-\beta_2)\sum_{i=1}^t \beta_2^{t-i} g_i^2}{1-\beta_2^t}
+\end{aligned}
+$$
+
+现在我们想研究一下 $\frac{\hat{m}_t}{\sqrt{\hat{v}_t}}$ 收敛情况，我们可以先只看求和部分，这里看起来最麻烦了。如果我们能研究出
+
+$$
+\frac{\left( \sum_{i=1}^t \beta_1^{t-i} g_i \right)^2}{\sum_{i=1}^t \beta_2^{t-i} g_i^2}
+$$
+
+的收敛情况，那么也能用 $\beta_1$，$\beta_2$ 表示目标的敛散情况了。所以我们先尝试化简消除分母或者让分子分母形式一致，先这样做:
+
+设 $\beta_1 \ge 0$，$\beta_2 \in (0, 1)$，且历史梯度不全为 $0$
+
+$$
+\sum_{i=1}^t \beta_1^{t-i} g_i=\sum_{i=1}^t \sqrt{\beta_2^{t-i}} g_i \frac{\beta_1^{t-i}}{\sqrt{\beta_2^{t-i}}}
+$$
+
+这里选择开根号是因为分母有g的平方，但是 $\beta_2$ 没有平方，为了齐次性所以选择了开根号。对于有平方的求和公式敛散性判断，常用公式是柯西-施瓦茨不等式
+
+$$
+\left( \sum_{i=1}^n ab \right)^2 \le \left( \sum_{i=1}^n a^2 \right) \left( \sum_{i=1}^n b^2 \right)
+$$
+
+于是分子有
+
+$$
+\begin{aligned}
+    \left( \sum_{i=1}^t \beta_1^{t-i} g_i \right)^2 &= \left( \sum_{i=1}^t \sqrt{\beta_2^{t-i}} g_i \frac{\beta_1^{t-i}}{\sqrt{\beta_2^{t-i}}} \right)^2 \\
+    &\le \left( \sum_{i=1}^t \beta_2^{t-i} g_i^2 \right) \left( \sum_{i=1}^t \frac{\beta_1^{2t-2i}}{\beta_2^{t-i}}\right)
+\end{aligned}
+$$
+
+两边开根号得到
+
+$$
+\left|\sum_{i=1}^t \beta_1^{t-i} g_i \right| \le \sqrt{\sum_{i=1}^t \beta_2^{t-i} g_i^2} \sqrt{\sum_{i=1}^t \frac{\beta_1^{2t-2i}}{\beta_2^{t-i}}}
+$$
+
+因为右侧因子均大于0，所以移动到左侧时不等号方向不变。
+
+$$
+\begin{aligned}
+    \frac{\left|\sum_{i=1}^t \beta_1^{t-i} g_i \right|}{\sqrt{\sum_{i=1}^t \beta_2^{t-i} g_i^2}} &\le \sqrt{\sum_{i=1}^t \frac{\beta_1^{2t-2i}}{\beta_2^{t-i}}} \\
+    &=\sqrt{\sum_{i=1}^t \left(\frac{\beta_1^2}{\beta_2}\right)^{t-i}}
+\end{aligned}
+$$
+
+其中
+
+$$
+\sum_{i=1}^t \left(\frac{\beta_1^2}{\beta_2}\right)^{t-i}
+$$
+
+是一个公比为 $\frac{\beta_1^2}{\beta_2}$ 的等比数列求和（如果用 $\frac{\beta_1^2}{\beta_2}$ 做公比，则首项应该是 $t-i=0$，相当于是以 i 为下标的逆序数列），$S_t=\frac{a_1(1-q^t)}{1-q}$，当 $|q|<1$ 时，$S_t$ 收敛于 $\frac{a_1}{1-q}$，所以只要我们定义参数时设置 $\beta_1^2 \lt \beta_2$ 时，Adam优化器的更新步长是收敛的。在求和公式中，首项是 $t^0=1$，求和结果为：
+
+$$
+S_t=\frac{1-\left( \frac{\beta_1^2}{\beta_2} \right)^t}{1-\frac{\beta_1^2}{\beta_2}}
+$$
+
+带入最开始的研究目标得到：
+
+$$
+\frac{\hat{m}_t}{\sqrt{\hat{v}_t}} \le \frac{|\hat{m}_t|}{\sqrt{\hat{v}_t}} \le \frac{\frac{1-\beta_1}{1-\beta_1^t}}{\sqrt{\frac{1-\beta_2}{1-\beta_2^t}}} \sqrt{\frac{1-\left( \frac{\beta_1^2}{\beta_2} \right)^t}{1-\frac{\beta_1^2}{\beta_2}}}
+$$
+
+这个不等式后面这一大坨就是一个常数，我们只要设定好 $\beta_1$ 和 $\beta_2$ 的值，就能计算出收敛上界了。但是在实际工作中，这个上界机会不会出现，因为根据柯西-施瓦茨不等式，有且仅有 $a_i \propto b_i$ 时才取等号，对应Adam优化器，仅仅
+
+$$
+\sqrt{\beta_2^{t-i}} g_i = \lambda \frac{\beta_1^{t-i}}{\sqrt{\beta_2^{t-i}}}
+$$
+
+即
+
+$$
+g_i=\lambda \left( \frac{\beta_1}{\beta_2} \right) ^{t-i}
+$$
+
+时达到上限，对应我们常用的 $\beta_1=0.9,\beta_2=0.999$，其理论上限为 7.270292。
+
+工程界认为当系数衰减到小于 $\frac{\text{峰值}}{e} \approx 0.368 \times \text{峰值}$ 时，就表示这个项对系统作用几乎没有贡献了。
+
 通过Momentum公式我们知道，参数 $\beta$ 是控制历史数据权重的，历史数据的权重是指数级别衰减，这个参数越大（越接近1）衰减越慢，历史数据 $x_i$ 的距离 $d$ 和权重 $w$ 的关系为
 
 $$
 w=\beta^{d-1}(1-\beta)
 $$
-
-得到
-
-$$
-d= 1 + \dfrac{\log w - \log(1-\beta)}{\log\beta}
-$$
-
-工程界认为当系数衰减到小于 $\frac{\text{峰值}}{e} \approx 0.368 \times \text{峰值}$ 时，就表示这个项对系统作用几乎没有贡献了。
 
 权重初始峰值为 $1-\beta$，我们带入权重公式得到：
 
@@ -202,14 +283,6 @@ $$
 | 0.9     | 10       | 0.0387          |
 | 0.999   | 1000     | 0.000368        |
 
-当梯度一直和0有一段固定距离 $g$ 时
-
-$$
-\frac{\hat{m}_t}{\sqrt{\hat{v}_t}} \approx (1-\beta^t)\frac{n_1g}{\sqrt{n_2}g}=\frac{n_1}{\sqrt{n_2}}
-$$
-
-为了不让Adam在这种情况下剧烈更新，我们需要保证 $n_1^2 \le n_2$，所以一般的Adam优化器会这样设计参数：
-
 $$
 \begin{aligned}
     \beta_1 &= 0.9 \\
@@ -217,18 +290,7 @@ $$
 \end{aligned}
 $$
 
-代入有效步长，标准 Adam 的参数设计完美符合这个约束：
-
-$$
-\begin{aligned}
-    \beta_1=0.9 \implies n_1=10 \implies n_1^2=100 \\
-    \beta_2=0.999 \implies n_2=1000
-\end{aligned}
-$$
-
-因为我们是用一个线性负偏公式来预估步数，但是我们实际上是需要开根号的，所以工程界的步数预估是不严谨的，但是可以让我们拍脑袋想出 $100 \le 1000$，而且留有余量，但是这在数学上不一定严谨。运气好的是，带入 0.9和 0.999 真实情况也满足我们的要求（同时忽略 $\frac{1}{e}$ 衰减阈值和 $\frac{1}{1-\beta}$ 的步数预估，我们用全量历史梯度计算也是正确的），但是工程方法也很值得我们学习。
-
-$\beta_1$ 和 $\beta_2$ 的安全边界我就不再推导，记住 $\beta_1 \lt \beta_2$ 这个直觉就好，需要的时候再严格证明。
+工程界的步数预估是不严谨的，但是可以让我们拍脑袋想出 $100 \le 1000$，而且留有余量（用前面的推导可以知道理论上界为 7.270292），工程方法也很值得我们学习。
 
 ## 自适应动量权重（Adamw）
 
