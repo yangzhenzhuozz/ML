@@ -1,14 +1,14 @@
 import random
-
-# -----引入曲线绘制代码-----
-from pathlib import Path
-import sys
 from typing import Sequence
 
+# -----util-----
+from pathlib import Path
+import sys
 sys.path.append(str(Path(__file__).resolve().parent.parent))
 from util.TrainingPlotter import TrainingPlotter
+from util.optimizer import Adam
 
-# -----引入曲线绘制代码-----
+# -----util-----
 
 
 import torch
@@ -45,56 +45,6 @@ class Helper:
         }
 
 
-class Adam:
-    def __init__(self, ts: Sequence[Tensor]) -> None:
-        self.beta1 = 0.9
-        self.beta2 = 0.999
-        self.rn = 1e-3
-
-        self.t = 0
-        self.ts = ts
-        self.num = len(ts)
-        self.m = [torch.zeros_like(x) for x in ts]
-        self.v = [torch.zeros_like(x) for x in ts]
-
-    def zero(self):
-        self.t = 0
-        for t in self.m:
-            t.zero_()
-        for t in self.v:
-            t.zero_()
-
-    def zero_grad(self):
-        for t in self.ts:
-            if t.grad is not None:
-                t.grad.zero_()
-
-    def step(self):
-        with torch.no_grad():
-            self.t += 1
-            eta = self.rn
-            t = self.t
-            epsilon = 1e-8
-            beta1 = self.beta1
-            beta2 = self.beta2
-            for idx in range(self.num):
-                tensor = self.ts[idx]
-                grad = tensor.grad
-                m = self.m[idx]
-                v = self.v[idx]
-
-                assert grad is not None
-                m = m * beta1 + grad * (1 - beta1)
-                v = v * beta2 + grad**2 * (1 - beta2)
-                self.m[idx] = m
-                self.v[idx] = v
-
-                _m = m / (1 - beta1**t)
-                _v = v / (1 - beta2**t)
-
-                tensor -= eta * (_m / (_v.sqrt() + epsilon))
-
-
 class Model:
     def __init__(self, mlp_depth: int, dimension: int) -> None:
         self.device = "cuda" if torch.cuda.is_available() else "cpu"
@@ -126,7 +76,7 @@ class Model:
         self.k_mlp = init_mlp(mlp_depth)
         self.v_mlp = init_mlp(mlp_depth)
 
-        self.adam = torch.optim.Adam(
+        self.adam = Adam(
             self.embeding_mlp + self.output_mlp + self.q_mlp + self.k_mlp + self.v_mlp
         )
 
