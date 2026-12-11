@@ -1,6 +1,6 @@
 # 后续章节规划
 
-1. RNN（第 9 章，进行中）
+1. RNN（循环神经网络，进行中）
    1. one-hot
    2. embedding
 2. 门控 RNN：LSTM / GRU（解决梯度消失、长依赖）

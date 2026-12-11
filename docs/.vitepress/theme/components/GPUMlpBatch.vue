@@ -27,6 +27,12 @@
         <label>外半径 r2
           <input type="number" v-model.number="cfg.r2" min="0.5" step="0.1" />
         </label>
+        <label>随机种子
+          <span class="seed-row">
+            <input type="number" v-model.number="cfg.seed" min="0" step="1" />
+            <button type="button" class="dice" :disabled="running" title="换一个随机种子" @click="cfg.seed = randomSeed()">🎲</button>
+          </span>
+        </label>
         <button class="run" :disabled="running" @click="run">
           {{ running ? '训练中…' : '🚀 开始训练' }}
         </button>
@@ -54,8 +60,9 @@
 <script setup lang="ts">
 import { ref, onUnmounted } from 'vue'
 import MlpBatchWorkerCtor from './gpuMlpBatchWorker.ts?worker'
+import { randomSeed } from './random'
 
-const cfg = ref({ width: 8, depth: 3, samples: 800, batch: 32, lr: 0.3, epochs: 300, r1: 0.5, r2: 1.5 });
+const cfg = ref({ width: 8, depth: 2, samples: 800, batch: 32, lr: 1, epochs: 300, r1: 0.5, r2: 1.5, seed: 42 });
 const running = ref(false);
 const log = ref('');
 const heatmap = ref<number[] | null>(null);
@@ -171,6 +178,28 @@ function formatMs(ms: number | null) {
     border-radius: 6px;
     background: var(--vp-c-bg);
     color: var(--vp-c-text-1);
+}
+.fields .seed-row {
+    display: flex;
+    gap: 6px;
+}
+.fields .seed-row input {
+    flex: 1;
+    min-width: 0;
+}
+.dice {
+    flex: 0 0 auto;
+    padding: 4px 8px;
+    border: 1px solid var(--vp-c-divider);
+    border-radius: 6px;
+    background: var(--vp-c-bg);
+    color: var(--vp-c-text-1);
+    cursor: pointer;
+    line-height: 1.2;
+}
+.dice:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 .run {
     grid-column: 1 / -1;

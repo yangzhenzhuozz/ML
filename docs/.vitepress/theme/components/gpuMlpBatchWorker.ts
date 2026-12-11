@@ -8,6 +8,8 @@
  *   像素 (col, row) ↔ 矩阵元素 [row][col]。
  *   批量数据（激活/敏感度）尺寸为 (B, n)：col=b 是样本下标，row=i 是神经元下标。
  */
+import { makeRng } from './random';
+
 export {};
 
 // =====================================================================
@@ -186,6 +188,7 @@ function buildEngine(
     quadVBO: WebGLBuffer,
     size: number[],
     maxBatch: number,
+    random: () => number,
 ) {
     const programs: EngineProgram = {
         forward: createProgram(gl, vertexSrc, forwardSrc),
@@ -223,7 +226,7 @@ function buildEngine(
     for (let l = 0; l < L; l++) {
         const nIn = size[l];
         const nOut = size[l + 1];
-        const data = packWeights(nIn, nOut, () => Math.random() * 0.4 - 0.2);
+        const data = packWeights(nIn, nOut, () => random() * 0.4 - 0.2);
         weights.push({ nIn, nOut, a: createTex(gl, nIn + 1, nOut, data), b: createTex(gl, nIn + 1, nOut, data), cur: 0 });
     }
 
@@ -346,23 +349,23 @@ function buildEngine(
 // =====================================================================
 // 数据生成（与第五章一致）
 // =====================================================================
-function ringSample(minR: number, maxR: number): { x: number; y: number; r: number } {
-    const r = minR + Math.random() * (maxR - minR);
-    const theta = Math.random() * 2 * Math.PI;
+function ringSample(rng: () => number, minR: number, maxR: number): { x: number; y: number; r: number } {
+    const r = minR + rng() * (maxR - minR);
+    const theta = rng() * 2 * Math.PI;
     return { x: r * Math.cos(theta), y: r * Math.sin(theta), r };
 }
 
-function dataGen(r1: number, r2: number, count: number): { x: number; y: number; label: number }[] {
+function dataGen(r1: number, r2: number, count: number, rng: () => number): { x: number; y: number; label: number }[] {
     const range = r2 + 0.5;
     const data: { x: number; y: number; label: number }[] = [];
     const perClass = Math.ceil(count / 3);
     for (let i = 0; i < perClass; i++) {
-        const inner = ringSample(0, r1);
+        const inner = ringSample(rng, 0, r1);
         data.push({ x: inner.x, y: inner.y, label: 0 });
-        const mid = ringSample(r1, r2);
+        const mid = ringSample(rng, r1, r2);
         const p = (mid.r - r1) / (r2 - r1);
-        data.push({ x: mid.x, y: mid.y, label: Math.random() < p ? 1 : 0 });
-        const outer = ringSample(r2, range);
+        data.push({ x: mid.x, y: mid.y, label: rng() < p ? 1 : 0 });
+        const outer = ringSample(rng, r2, range);
         data.push({ x: outer.x, y: outer.y, label: 1 });
     }
     return data.slice(0, count);
@@ -373,13 +376,15 @@ function dataGen(r1: number, r2: number, count: number): { x: number; y: number;
 // =====================================================================
 interface TrainRequest {
     type: 'train';
-    value?: { width: number; depth: number; samples: number; lr: number; epochs: number; r1: number; r2: number; batch: number };
+    value?: { width: number; depth: number; samples: number; lr: number; epochs: number; r1: number; r2: number; batch: number; seed?: number };
 }
 
 self.addEventListener('message', (e: MessageEvent<TrainRequest>) => {
     const req = e.data;
     if (!req || req.type !== 'train' || !req.value) return;
-    const { width, depth, samples, lr, epochs, r1, r2, batch } = req.value;
+    const { width, depth, samples, lr, epochs, r1, r2, batch, seed = 42 } = req.value;
+    // 固定随机种子（等价于 torch.manual_seed）：同一 seed 在任何机器上都会得到同一套初始权重与训练数据
+    const rng = makeRng(seed);
     const post = (msg: unknown) => (self as unknown as { postMessage(m: unknown): void }).postMessage(msg);
 
     try {
@@ -405,11 +410,11 @@ self.addEventListener('message', (e: MessageEvent<TrainRequest>) => {
 
         const fbo = gl.createFramebuffer()!;
         const size = [2, ...Array.from({ length: depth }, () => width), 1];
-        const engine = buildEngine(gl, fbo, quadVBO, size, batch);
+        const engine = buildEngine(gl, fbo, quadVBO, size, batch, rng);
 
-        const data = dataGen(r1, r2, samples);
+        const data = dataGen(r1, r2, samples, rng);
         const L = size.length - 1;
-        post({ type: 'info', text: `GPU dense(${width}, ${depth})  batch ${batch}  样本 ${samples}  lr ${lr}  epochs ${epochs}` });
+        post({ type: 'info', text: `GPU dense(${width}, ${depth})  batch ${batch}  样本 ${samples}  lr ${lr}  epochs ${epochs}  随机种子 ${seed}` });
 
         const xs = new Float32Array(batch * 2);
         const ys = new Float32Array(batch);
@@ -417,7 +422,7 @@ self.addEventListener('message', (e: MessageEvent<TrainRequest>) => {
         const t0 = performance.now();
         for (let epoch = 0; epoch < epochs; epoch++) {
             for (let i = data.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
+                const j = Math.floor(rng() * (i + 1));
                 [data[i], data[j]] = [data[j], data[i]];
             }
 

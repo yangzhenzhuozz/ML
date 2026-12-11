@@ -11,6 +11,7 @@ import GPUMatrix from './components/GPUMatrix.vue';
 import GPUMlp from './components/GPUMlp.vue';
 import GPUMlpBatch from './components/GPUMlpBatch.vue';
 import GPUSkipBatch from './components/GPUSkipBatch.vue';
+import DemoTip from './components/DemoTip.vue';
 /** @type {import('vitepress').Theme} */
 export default {
     extends: DefaultTheme,
@@ -27,5 +28,6 @@ export default {
         app.component('GPUMlp', GPUMlp);
         app.component('GPUMlpBatch', GPUMlpBatch);
         app.component('GPUSkipBatch', GPUSkipBatch);
+        app.component('DemoTip', DemoTip);
     },
 };
