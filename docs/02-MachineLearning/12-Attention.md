@@ -195,7 +195,7 @@ $$
 
 特别注意：我们的缩放因子 $\frac{1}{\sqrt{d_k}}$ 是建立在**方差不依赖向量维度**这个优化前提上的，所以如果我们用其他优化目标时，可以用不同的缩放方法。
 
-### Attention的历史参考数据
+### 动态长度Attention
 
 在我们使用NW核或者MLP权重模型的时候，参考点都是固定的。我们对Attention模型做一些合理改造，就可以让模型学习不同的东西。
 
@@ -209,15 +209,11 @@ $$
 ```mermaid
 flowchart LR
 
-x((x)) --> embed1[embed] --[向量]--> MLP_Q
-x_history((历史x)) --> embed2[embed] --> MLP_K & MLP_V
+x((x)) --> embed1 --[向量]--> MLP_Q
+x_history((历史x)) --> embed2 --> MLP_K
+x_history((历史x)) --> embed3 --> MLP_V
 
 x -.->|追加/更新| x_history
-
-subgraph embed_group [同一个embed函数，让KV同源]
-embed1
-embed2
-end
 
 MLP_Q --> Q
 MLP_K --> K
