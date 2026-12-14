@@ -98,13 +98,13 @@ $$
 \end{aligned}
 $$
 
-我们可以验证，正余弦编码具有相对位置可表达性，并且通过不同频率提供多尺度的位置特征。至于位置可区分性，它在实际有限的位置范围内通常能够提供良好的区分能力，但不能将其视为对任意位置域的全局单射保证。
-
-上述三点只是我凭机器学习的直觉得到的，实际上正余弦编码只能满足这样的性质：
+我们可以验证，正余弦编码具有上述3点性质：
 
 1. 位置可区分性：正余弦编码通过多个不同频率组合，为不同位置提供丰富的区分信息，不会碰撞；
 2. 相对位置可表达性：完全满足；
 3. 位置-维度信息丰度：通过不同频率提供多尺度、互补的位置特征，但不保证任务上的最优信息利用率。
+
+transformer原始论文在得到位置编码后，会直接和embedding向量进行向量加法，得到位置编码后的向量。
 
 ## Transformer全景图
 
@@ -115,6 +115,11 @@ $$
 这是transformer原论文的图，这里我们拆开看：
 
 ```mermaid
+
+---
+title: 多头注意力
+---
+
 flowchart LR
 X((X集合)) --> embedding[embedding] --> Attention_1[self-attention 1] & Attention_2[self-attention 2] & Attention_3[self-attention 3]
 
@@ -122,5 +127,40 @@ Attention_1 --> out_1((out 1))
 Attention_2 --> out_2((out 2))
 Attention_3 --> out_3((out 3))
 
-out_1 & out_2 & out_3 --> Mix --> linear --> MLP --> Y((Y))
+out_1 & out_2 & out_3 --> Mix --> linear --> MLP --> add_normal([add and norm])
+embedding --> add_normal
+add_normal --> out_vec((out vec))
 ```
+
+这是原架构图中的一个多头注意力和残差连接，为了让残差连接能顺利连上，线性层会把Mix输出的向量进行维度处理，变成和embedding 输出向量维度一致的向量。
+
+```mermaid
+---
+title: 前馈网络（Feed Forward Network）
+---
+flowchart LR
+input_vec((input_vec)) --> MLP --> add_normal([add and norm]) --> out_vec((out vec))
+input_vec --> add_normal([add and norm])
+```
+
+FFN中的MLP通常只有2层，所以残差就这样连接了，如果我们设计出更多层的FFN，就应该在MLP内部使用残差连接。
+
+Nx 表示同样的结构（同样结构，但是不共享参数）重复多次，收尾相连，原论文中是6次。
+
+transformer是设计来翻译的，左半部分用于处理输入序列，叫做encoder，右半部分处理输出部分，叫做decoder。假设现在是这样一个状态：
+
+- encoder:"I love you"
+- decoder:"我"
+
+那么很明显交叉注意力部分（左右相连部分），encoder应该提供 KV，decoder应该提供Q，因为按照注意力机制，参照序列提供的是KV。
+
+decoder部分的多头注意力部分加了掩码，有两个作用：
+
+1. 批量训练时，输入的历史序列长度不一致，需要用掩码补齐
+2. 批量推理时，输入的历史序列长度不一致，需要用掩码补齐
+
+也就是如果我们不考虑批量数据，是可以不需要掩码的。但是如果不用批量训练，花的时间将是难以接受的。
+
+## transformer的两个变种
+
+现在人们经常只使用transforer的encoder部分做数据向量化工作，用decoder部分做序列推理工作。如果只使用decoder部分，就不需要将两边连起来的交叉注意力了。
