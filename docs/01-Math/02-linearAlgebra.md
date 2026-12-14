@@ -134,7 +134,7 @@ $$C_{ik}=\sum_j A_{ij}B_{jk}$$
 
 设现在有一个 $[2\times 3\times 4]$ 和一个 $[3\times 2\times 4]$ 的三维数字容器：
 
-![2×3×4 和 3×2×4 的两个三维数组](./ndarray.svg)
+![2×3×4 和 3×2×4 的两个三维数组](./res/ndarray.svg)
 
 $$A_{xyz},\qquad B_{pqr}$$
 
