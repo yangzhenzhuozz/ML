@@ -104,15 +104,20 @@ $$
 2. 相对位置可表达性：完全满足；
 3. 位置-维度信息丰度：通过不同频率提供多尺度、互补的位置特征，但不保证任务上的最优信息利用率。
 
-transformer原始论文在得到位置编码后，会直接和embedding向量进行向量加法，得到位置编码后的向量。
+transformer原始论文在得到位置编码后，会直接和embedding向量进行向量加法，得到位置编码后的向量。通过推导我们发现，正余弦编码是对pos做了一个旋转操作，然后由
 
 ## Transformer全景图
 
-在知道了多头注意力之后，大名鼎鼎的transforer就容易理解了，transformer架构图如下：
+在知道了多头注意力之后，大名鼎鼎的Transformer就容易理解了，transformer架构图如下：
 
 ![transformer](./res/transformer.png)
 
 这是transformer原论文的图，这里我们拆开看：
+
+### embedding向量线性变换
+我们在Attention这一章中提到，可以用MLP将embedding变换为Q、K、V向量，在原版Transformer中，则是直接使用不同的可学习的线性变换直接得到Q、K、V向量。
+
+### 前馈网络
 
 ```mermaid
 
@@ -143,9 +148,15 @@ input_vec((input_vec)) --> MLP --> add_normal([add and norm]) --> out_vec((out v
 input_vec --> add_normal([add and norm])
 ```
 
+### 残差连接
+
 FFN中的MLP通常只有2层，所以残差就这样连接了，如果我们设计出更多层的FFN，就应该在MLP内部使用残差连接。
 
+### Nx
+
 Nx 表示同样的结构（同样结构，但是不共享参数）重复多次，收尾相连，原论文中是6次。
+
+### 编码器和解码器
 
 transformer是设计来翻译的，左半部分用于处理输入序列，叫做encoder，右半部分处理输出部分，叫做decoder。假设现在是这样一个状态：
 
@@ -154,15 +165,67 @@ transformer是设计来翻译的，左半部分用于处理输入序列，叫做
 
 那么很明显交叉注意力部分（左右相连部分），encoder应该提供 KV，decoder应该提供Q，因为按照注意力机制，参照序列提供的是KV。
 
+### 掩码
+
 decoder部分的多头注意力部分加了掩码，有两个作用：
 
-1. 批量训练时，输入的历史序列长度不一致，需要用掩码补齐
-2. 批量推理时，输入的历史序列长度不一致，需要用掩码补齐
+1. Padding Mask：批量训练或者推理时，输入的历史序列长度不一致，需要用掩码补齐
+2. Causal Mask：训练时为了并行计算，会一次性把完整序列（如 "I love you"）送入模型，效果上相当于同时并行处理 "I"、"I love"、"I love you" 这几个前缀预测任务；加上因果掩码遮住未来位置，防止 "I" 这一步偷看为 "I love" 这步训练准备的数据。
 
 也就是如果我们不考虑批量数据，是可以不需要掩码的。但是如果不用批量训练，花的时间将是难以接受的。
 
-在decoder部分，和我们以前理解的attention机制是类似的，输入一个 $x_i$ ，生成一个 Q、K、V 向量，但是在encoder部分，假设有n个输入，则需要生成n个  Q、K、V 向量，然后用n个Q向量依次和n个K向量点积得到注意力权重，所以点积次数是 $n^2$
+### 编码器的Attention
 
-## transformer的两个变种
+在decoder部分，和我们以前理解的attention机制是类似的，输入一个 $x_i$ ，生成一个 Q、K、V 向量，但是在encoder部分，假设有n个输入，则需要生成n个 Q、K、V 向量，然后用n个Q向量依次和n个K向量点积得到注意力权重，所以点积次数是 $n^2$。因为每个Q向量会和全部的K向量点积，序列中每个词在计算注意力时都能同时看到前面的词和后面的词，所以也叫做双向注意力。
 
-现在人们经常只使用transforer的encoder部分做数据向量化工作，用decoder部分做序列推理工作。如果只使用decoder部分，就不需要将两边连起来的交叉注意力了。
+### Normal
+
+在transformer中的LayerNorm并不是将向量的模长缩放到1，而是采用随机变量标准化这个动作，将向量分量当作随机变量，缩放为期望为0，方差为1的随机变量。
+设 d 是模型维度，每个模向量的分量为 $v_i$，在有限样本中，因为每个值的概率为 $\frac{1}{d}$ ，所以
+
+$$
+\begin{aligned}
+  & \mu=E(V)=\sum_{i=1}^d \frac{1}{d} v_i =  \frac{\sum_{i=1}^d v_i}{d} \\
+  & \sigma^2=E[(V-\mu)^2] = \sum_{i=1}^d \frac{1}{d} (v_i-\mu)^2
+\end{aligned}
+$$
+
+通过概率论的知识我们知道标准化动作为
+
+$$
+v_{i\_\text{new}}=\frac{v_i-\mu}{\sigma}
+$$
+
+除了随机变量标准化之外，还有一种叫做RMSNorm的动作，这个动作是将随机变量的均方缩放到1（此时均方根也是1），即 $E(V_{\text{new}}^2)=1$。
+
+我们设对随机变量V加一个缩放因子 $\frac{1}{c}$ 后，使得其均方为1，即
+
+$$
+\begin{aligned}
+  & E\left[\left(\frac{V}{c}\right)^2\right] \\
+ =& E\left(\frac{V^2}{c^2}\right) \\
+ =& \frac{1}{c^2}E(V^2) \\
+ =& 1
+\end{aligned}
+$$
+
+解出
+
+$$
+c=\sqrt{E(V^2)}=\sqrt{\frac{\sum_{i=1}^d v_i^2}{d}}
+$$
+
+可见RMSNorm会比LayerNorm计算稍微简单一些，少了将随机变量减去期望和计算方差的动作。
+
+#### Post-LN
+
+在 `Add & Norm` 步骤，transformer论文是先加残差后再标准化，这样梯度反向传播的时候会经过标准化动作之后才来到残差位置，对初始化、超参很敏感。如果我们先标准化再进行残差连接，残差的梯度传播就能被很好的利用，这种叫做`Pre-LN`，当然如果换成RMSNorm也有 `Post-RMSNorm`和`Pre-RMSNorm`。
+
+用`Post`还是`Pre`对模型能力没有本质影响，为了方便训练，后来人们一般采用 `Pre-LN`。
+
+## Transformer 的两个变种
+
+现在人们经常只使用 Transformer 的 Encoder 部分做数据向量化或文本理解任务，只使用 Decoder 部分做序列生成与推理。
+
+1. Encoder-Only（仅编码器）：去掉解码器，保留双向自注意力，适合做语义理解、分类以及文本向量化（Embedding），常用于检索、聚类和去重等任务。除了 BERT 这类文本模型，ViT（Vision Transformer）也是典型的 Encoder-Only——它把图像切分成 Patch 序列后送入 Encoder，让所有图像块全局互看以提取视觉特征。
+2. Decoder-Only（仅解码器）：去掉编码器后，不再需要连接两边的交叉注意力（Cross-Attention），自注意力配合因果掩码（Causal Mask）即可完成自回归生成；现代大模型通常在此基础上采用 Pre-LN / Pre-RMSNorm 等改进以提升训练稳定性。
