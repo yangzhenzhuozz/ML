@@ -53,14 +53,14 @@ out_1 & out_2 & out_3 --> Mix --> linear --> MLP --> Y((Y))
      \operatorname{PE}(\mathit{pos}+k)= T(k,\operatorname{PE}(\mathit{pos}))
     $$
     其中 $T(k,x)$ 表示对 $x$ 进行一个线性变换，如果函数 $T(k)$ 能生成一个矩阵，则 $T(k) \operatorname{PE}(\mathit{pos})$ 就是严格的线性变换
-3. 位置-维度信息丰度：以模型目标在位置变化规律和维度变化规律之间建立合理的结构，从而提高位置特征的多样性，减少信息冗余，提升信息利用率。
+3. 多尺度位置表达能力：以模型目标在位置变化规律和维度变化规律之间建立合理的结构，从而提高位置特征的多样性，减少信息冗余，提升信息利用率。
 
-transformer原始论文选择了这种形式的正余弦位置编码
+transformer原始论文选择了这种形式的正余弦位置编码（$i$ 是两两一组的编号，而不是向量的实际维度下标）
 
 $$
 \operatorname{PE}(\mathit{pos},i)=\begin{cases}
-  \sin(\frac{\mathit{pos}}{10000^{i/d_{\mathit{model}}}})  & i\text{是偶数} \\
-  \cos(\frac{\mathit{pos}}{10000^{(i-1)/d_{\mathit{model}}}}) & i\text{是奇数}
+  \sin(\frac{\mathit{pos}}{10000^{i/d_{\mathit{model}}}}) \\
+  \cos(\frac{\mathit{pos}}{10000^{i/d_{\mathit{model}}}})
 \end{cases}
 $$
 
@@ -98,13 +98,35 @@ $$
 \end{aligned}
 $$
 
-我们可以验证，正余弦编码具有上述3点性质：
+其中 $R(k)$ 是一个只与偏移量 $k$ 有关的矩阵，于是我们可以得到结论，正余弦编码具有上述3点性质：
 
 1. 位置可区分性：正余弦编码通过多个不同频率组合，为不同位置提供丰富的区分信息，不会碰撞；
 2. 相对位置可表达性：完全满足；
 3. 位置-维度信息丰度：通过不同频率提供多尺度、互补的位置特征，但不保证任务上的最优信息利用率。
 
-transformer原始论文在得到位置编码后，会直接和embedding向量进行向量加法，得到位置编码后的向量。通过推导我们发现，正余弦编码是对pos做了一个旋转操作，然后由
+transformer原始论文在得到位置编码后，会直接和embedding向量进行向量加法，得到位置编码后的向量。通过推导我们发现，正余弦编码是对pos做了一个旋转操作，然后在和embedding向量相加，这样模型就需要通过Q、K、V线性变换的矩阵中学习这种机制。
+
+### RoPE（旋转位置编码）
+
+传统正余弦编码虽然具有相对位置的数学结构，但由于它是与 Embedding 直接相加，模型仍然需要通过训练学习如何利用这些位置特征。
+
+RoPE 则进一步利用旋转矩阵，直接对 Q、K 向量进行位置相关的旋转，使 Attention 的点积天然具有相对位置性质。这相当于给模型引入了明确的结构先验，减少了模型需要自行学习的位置关系。
+
+RoPE直接对Q、K向量中每一对分量（一般依次取1、2，3、4...维度分量）直接进行旋转，这样相对位置信息就内置到Q、K向量中了。举个例子，我们从Q向量中先取一对分量编码：
+
+$$
+\operatorname{RoPE}_i(pos)=\begin{bmatrix}
+                                      \cos(\theta) & \sin(\theta) \\
+                                      -\sin(\theta) & \cos(\theta)
+                                 \end{bmatrix}
+                                  \times
+                                  \begin{bmatrix}
+                                    v_i \\
+                                    v_{i+1}
+                                 \end{bmatrix}
+$$
+
+其中 $\theta=\frac{\mathit{pos}}{10000^{i/d_{model}}}$
 
 ## Transformer全景图
 
@@ -115,6 +137,7 @@ transformer原始论文在得到位置编码后，会直接和embedding向量进
 这是transformer原论文的图，这里我们拆开看：
 
 ### embedding向量线性变换
+
 我们在Attention这一章中提到，可以用MLP将embedding变换为Q、K、V向量，在原版Transformer中，则是直接使用不同的可学习的线性变换直接得到Q、K、V向量。
 
 ### 前馈网络
