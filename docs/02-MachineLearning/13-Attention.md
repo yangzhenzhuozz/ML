@@ -293,6 +293,257 @@ embedding & MLP --> add((同维度向量相加)) -->out([合成向量])
 
 也有一些方案是采用不需要学习的位置编码，如原始transformer论文中提到的正余弦编码。在没有位置编码时，attention结构虽然能利用历史信息，但是历史信息对于模型来说只是一个无序的集合，加上位置编码后，历史集合变成了序列，这时候attention质变成能处理序列的结构了。
 
+#### 位置编码规则的设计
+
+设q、k都是列向量，用M表示变换矩阵，一个理想的位置编码函数应该有如下特点：
+
+1. 单射性：若 $a\ne b\Rightarrow M(a)\ne M(b)$
+2. 平移合并性：$M(a)M(b)=M(a+b)$，并且通过平移合并得到如下特性：
+    - 交换性：$M(a+b)=M(b+a) \implies M(a)M(b) = M(b)M(a)$
+3. 逆向一致性：设 $q'=M(a)q$，则要求通过逆变换抵消正变换，使向量能够恢复原始状态，即变换矩阵可逆且 $q=M(a)^{-1}q'$，并且有如下性质：
+    - $M(-a)M(a)q=M(a)^{-1}M(a)q \implies M(-a)=M(a)^{-1}$
+    - 结合平移合并性得到：$M(0)=M(a-a)=M(a)M(-a)=I$
+4. Attention 相对不变性：两个向量同时位移c，注意力分数保持不变，即 $S(a+c,b+c)=S(a,b)$
+   因为 $q.k=q^Tk$，位移之后的点积 $M(a)q.M(b)k=q^TM(a)^TM(b)k$
+   我们先看看在ab位置的分数：
+
+    $$
+     \begin{aligned}
+          S &= M(a)\times q \cdot M(b) k \\
+            &= q^T \times M(a)^T M(b) k
+     \end{aligned}
+    $$
+
+    再看看位移c之后的分数
+
+    $$
+     \begin{aligned}
+          & M(a+c)\times q \cdot M(b+c) k \\
+         =& q^T \times M(a+c)^T M(b+c) k \\
+         =& q^T \times [M(a)M(c)]^T M(b+c) k \\
+         =& q^T \times M(c)^T M(a)^T M(b) M(c) k
+     \end{aligned}
+    $$
+
+    因为交换性，有 $M(b)M(c)=M(c)M(b)$ 于是有
+
+    $$
+     \begin{aligned}
+         M(a)^T M(b) &= M(c)^T M(a)^T M(b)M(c) \\
+                     &= M(c)^T M(a)^T M(c)M(b) \\
+                     &\Downarrow \\
+         M(a)^T&= M(c)^T M(a)^T M(c)\\
+     \end{aligned}
+    $$
+
+    因为上述等式对任何a都生效，设a=0，有 $M(a)=I$，则有 $M(c)^T M(c)=I$ ，即转置矩阵=逆矩阵，在实数范围内必须是正交矩阵。
+    - 假设我们现在不规定注意力相对不变这个特性，而是先假设变换矩阵是正交矩阵，则有：
+
+        $$
+          \begin{aligned}
+              S(a+c,b+c)  &= q^TM(a+c)^TM(b+c)k\\
+                          &=q^TM(c)^TM(a)^TM(b)M(c)k\\
+                          &=q^TM(c)^TM(a)^TM(c)M(b)k\\
+                          &=q^TM(a)^TM(b)k\\
+                          &=S(a,b)
+          \end{aligned}
+        $$
+
+        这说明在满足平移合并的特性下，
+
+        $$
+          \text{变换矩阵是正交矩阵} \iff \text{注意力相对不变}
+        $$
+
+特别注意：**$\text{正交}+\text{注意力相对不变} \nRightarrow \text{平移合并}$ **
+
+因为 $M(x+y)=M(x)M(y)$，所以有（矩阵对标量求导是逐元素求导，而且满足求导的加法和乘法规则，并且有 $M'(x)^T=(M(x)^T)'$，有兴趣可以自己推导一下）
+
+$$
+\frac{\partial M(x+y)}{\partial y}= M(x) \frac{\partial M(y)}{\partial y}
+$$
+
+左边：
+
+$$
+\frac{\partial M(x+y)}{\partial (x+y)}\frac{\partial (x+y)}{\partial y}=M'(t) \qquad \text{令} t=x+y
+$$
+
+右边：
+
+$$
+M(x)M'(y)
+$$
+
+则有 $M'(x+y)=M(x)M'(y)$，如果令 $y=0$，则有
+
+$$
+\begin{aligned}
+    M'(x) &= M(x)M'(0) \\
+    M'(x)^T &=  M'(0)^T M(x)^T
+\end{aligned}
+$$
+
+其中 $M'(0)$ 是常数，为了方便，我们把 $M'(0)$ 记作矩阵 A
+
+因为 $M(x)^TM(x)=I$，两边对x求导，有
+
+$$
+(M(x)^T)' M(x) + M(x)^T M'(x)=0
+$$
+
+把
+
+$$
+\begin{aligned}
+    (M(x)^T)' &= M'(x)^T \\
+    M'(x) &= M(x)A \\
+    M'(x)^T &=  A^T M(x)^T
+\end{aligned}
+$$
+
+带入后得到
+
+$$
+ A^T M(x)^T M(x) + M(x)^T M(x)A =0
+$$
+
+因为 $M(x)^T M(x)=I$，所以有
+
+$$
+\begin{aligned}
+    A^T I+IA &= 0 \\
+       A^T I &= -IA \\
+       A^T I &= -A I \\
+       A^T   &= -A
+\end{aligned}
+$$
+
+说明 $M'(0)$ 是一个反对称矩阵。
+
+如果假设A是一个二维矩阵，则有
+
+$$
+A=
+\begin{bmatrix}
+    0 & -\omega\\
+    \omega & 0
+\end{bmatrix}
+$$
+
+设
+
+$$
+M(x)=
+    \begin{bmatrix}
+        a(x)&b(x)\\
+        c(x)&d(x)
+    \end{bmatrix}
+$$
+
+则
+
+$$
+R'(x)=
+    \begin{bmatrix}
+        a'&b'\\
+        c'&d'
+    \end{bmatrix}
+$$
+
+$$
+M(x)A=
+\begin{pmatrix}
+    \omega b & -\omega a\\
+    \omega d & -\omega c
+\end{pmatrix}
+$$
+
+这时候 $M'(x) = M(x)A$ 就变成了一个微分方程组：
+
+$$
+\begin{cases}
+    a'=\omega b  \\
+    b'=-\omega a  \\
+    c'=\omega d  \\
+    d'=-\omega c
+\end{cases}
+$$
+
+先看第一组
+
+$$
+\begin{cases}
+    a'=\omega b \\
+    b'=-\omega a
+\end{cases}
+$$
+
+我们继续对两边求导得到
+
+$$
+\begin{cases}
+    a''=\omega b' \\
+    b''=-\omega a'
+\end{cases}
+$$
+
+得到
+
+$$
+\begin{cases}
+    a''=-\omega^2 a \\
+    b''=-\omega^2 b
+\end{cases}
+$$
+
+常系数微分方程的解为
+
+$$
+a(x)=C_1\cos(\omega x)+C_2\sin(\omega x)
+$$
+
+$$
+b(x)=C_3\cos(\omega x)+C_4\sin(\omega x)
+$$
+
+因为 $M(0)=I=\begin{bmatrix} 1 & 0 \\ 0 & 1 \end{bmatrix}$ ，所以
+
+$$
+a(x)=\cos(\omega x)
+$$
+
+$$
+b(x)=-\sin(\omega x)
+$$
+
+同理有
+
+$$
+c(x)=\sin(\omega x)
+$$
+
+$$
+d(x)=\cos(\omega x)
+$$
+
+如果距离变换矩阵是二维矩阵，则必须是旋转矩阵。对于更高维度的矩阵，硬解微分方程太麻烦了，所以我给出别人已经推导的结论。
+如果变换矩阵是偶数维矩阵，则必须形如：
+
+$$
+M(x)=\begin{bmatrix}
+    \cos(\omega_1 x) & \sin(\omega_1 x) & 0 & 0 & \cdots & 0 & 0 \\
+    \sin(\omega_1 x) & \cos(\omega_1 x) & 0 & 0 & \cdots & 0 & 0 \\
+    0 & 0 & \cos(\omega_2 x) & \sin(\omega_2 x) & \cdots & 0 & 0 \\
+    0 & 0 & \sin(\omega_2 x) & \cos(\omega_2 x) & \cdots & 0 & 0 \\
+    \vdots & \vdots & \vdots & \vdots & \ddots & \vdots & \vdots \\
+    0 & 0 &0 & 0 & \cdots & \cos(\omega_n x) & \sin(\omega_n x)\\
+    0 & 0 &0 & 0 & \cdots & \sin(\omega_n x) & \cos(\omega_n x)
+   \end{bmatrix}
+$$
+
+奇数维反对称矩阵至少存在一个零特征值，因此至少存在一个不参与旋转的维度。其余维度可以分解为若干个二维旋转子空间（矩阵斜对角线补1即可）。
+
 ### Attention 对历史序列的并行化
 
 正如上一节中我们对位置编码的介绍，通过位置编码让Attention具有序列的能力，并且不再需要像RNN那样，对长度为n的输入序列，必须推理 $1+2+\cdots+n$ 次。加了位置编码之后，我们可以通过一次矩阵计算让 Attention 结构输出 $n+1$ 次的结果，这结合现代GPU的并行计算能力，带来了质的突变。
