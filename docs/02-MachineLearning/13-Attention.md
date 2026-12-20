@@ -352,8 +352,10 @@ embedding & MLP --> add((同维度向量相加)) -->out([合成向量])
         这说明在满足平移合并的特性下，
 
         $$
-          \text{变换矩阵是正交矩阵} \iff \text{注意力相对不变}
+          \text{平移合并性}+\text{交换性}+\text{正交矩阵} \iff \text{注意力相对不变}
         $$
+
+        这里是因为一维变换中，平移合并自带交换性，实际我们推导的时候同时用了平移合并+交换两个性质。
 
 特别注意：**$\text{正交}+\text{注意力相对不变} \nRightarrow \text{平移合并}$ **
 
@@ -527,22 +529,189 @@ $$
 d(x)=\cos(\omega x)
 $$
 
-如果距离变换矩阵是二维矩阵，则必须是旋转矩阵。对于更高维度的矩阵，硬解微分方程太麻烦了，所以我给出别人已经推导的结论。
-如果变换矩阵是偶数维矩阵，则必须形如：
+如果距离变换矩阵是二维矩阵，则必须是旋转矩阵。如果用高维矩阵对位置进行变换，因为A是反对称矩阵，所以可以分解为：
 
 $$
-M(x)=\begin{bmatrix}
-    \cos(\omega_1 x) & \sin(\omega_1 x) & 0 & 0 & \cdots & 0 & 0 \\
-    \sin(\omega_1 x) & \cos(\omega_1 x) & 0 & 0 & \cdots & 0 & 0 \\
-    0 & 0 & \cos(\omega_2 x) & \sin(\omega_2 x) & \cdots & 0 & 0 \\
-    0 & 0 & \sin(\omega_2 x) & \cos(\omega_2 x) & \cdots & 0 & 0 \\
-    \vdots & \vdots & \vdots & \vdots & \ddots & \vdots & \vdots \\
-    0 & 0 &0 & 0 & \cdots & \cos(\omega_n x) & \sin(\omega_n x)\\
-    0 & 0 &0 & 0 & \cdots & \sin(\omega_n x) & \cos(\omega_n x)
-   \end{bmatrix}
+A=Q^T D Q
 $$
 
-奇数维反对称矩阵至少存在一个零特征值，因此至少存在一个不参与旋转的维度。其余维度可以分解为若干个二维旋转子空间（矩阵斜对角线补1即可）。
+其中 Q 为正交矩阵，
+
+$$
+D=
+\operatorname{diag}
+\left(
+\begin{pmatrix}0&-d_1\\d_1&0\end{pmatrix},
+\dots,
+\begin{pmatrix}0&-d_m\\d_m&0\end{pmatrix},
+0_{n-2m}
+\right)
+$$
+
+因为
+
+$$
+\begin{aligned}
+         Q^T D Q &= A \\
+   Q Q^T D Q Q^T &= Q A Q^T \\
+               D &= Q A Q^T
+\end{aligned}
+$$
+
+因为我们把A通过一系列变换得到了D，为了形式一致性，我们考虑一下是不是可以将 $M(x)$ 变换一下，设 $N(x)=Q M(x) Q^T$，则有 $N(0)=Q M(0) Q^T=Q I Q^T = I$
+
+$$
+\begin{aligned}
+    N'(x) &= Q M'(x) Q^T \\
+          &= Q M(x) A Q^T \\
+          &= Q M(x) Q^T D Q Q^T \\
+          &= N(x) D
+\end{aligned}
+$$
+
+由于
+
+$$
+D=
+\operatorname{diag}
+\left(
+\begin{pmatrix}0&-d_1\\d_1&0\end{pmatrix},
+\dots,
+\begin{pmatrix}0&-d_m\\d_m&0\end{pmatrix},
+0_{n-2m}
+\right)
+$$
+
+我们对 D 中的任意一个块求解，设 $N_i(x)=\begin{bmatrix} a(x) & b(x) \\ c(x) & d(x)  \end{bmatrix},D_i=\begin{bmatrix} 0 & -d_i \\ d_i & 0 \end{bmatrix}$，则有
+
+$$
+\begin{aligned}
+    \begin{bmatrix}
+        a' & b' \\
+        c' & d'
+    \end{bmatrix}
+    &=
+    \begin{bmatrix}
+        a(x) & b(x) \\
+        c(x) & d(x)
+    \end{bmatrix}
+
+    \begin{bmatrix}
+        0 & -d_i \\
+        d_i & 0
+    \end{bmatrix} \\
+
+    &=
+    \begin{bmatrix}
+        d_i b & -d_i a \\
+        d_i d & -d_i c
+    \end{bmatrix}
+\end{aligned}
+$$
+
+得到一个微分方程组为
+
+$$
+\begin{cases}
+    a'=d_i b \\
+    b'=-d_i a \\
+    c'= d_i d \\
+    d'=-d_i c
+\end{cases}
+$$
+
+因为 $N_i(0)=I$，所以有 $N_i(x)= \begin{bmatrix} \cos(d_i x)&-\sin(d_i x)\\ \sin(d_i x)&\cos(d_i x) \end{bmatrix}$，对于D里面末尾的0分块有
+
+$$
+N'_0(x)=N(x) \cdot 0 = 0
+$$
+
+所以 $N_0$ 应该是一个常数矩阵，又因为 $N_0(0)=I$ ，所以 $N_0(x)=I$，这时候我们已经得到 $N(x)$ 的构造了
+
+$$
+N(x)=\operatorname{diag}
+\left(
+\begin{bmatrix} \cos(d_1 x)&-\sin(d_1 x)\\ \sin(d_1 x)&\cos(d_1 x) \end{bmatrix},
+\dots,
+\begin{bmatrix} \cos(d_i x)&-\sin(d_i x)\\ \sin(d_i x)&\cos(d_i x) \end{bmatrix},
+I_{n-2m}
+\right)
+$$
+
+于是有
+
+$$
+    M(x)=Q^T\begin{bmatrix}R(d_1x)&&&\\&R(d_2x)&&\\&&\ddots&\\&&&I_{n-2m}\end{bmatrix}Q
+$$
+
+$Q^T A Q$ 表示对矩阵中的行向量进行正交基变换，Q是列存储的基向量（模长为1），如果 $Q=I$ 时，就是下一章提到的 RoPE 编码了，对于 $a \ne b$ ，只要两个变换矩阵有 $(\theta_{a1},\theta_{a2},\dots,\theta_{an}) \ne (\theta_{b1},\theta_{b2},\dots,\theta_{bn})$，只要序列不全等即可。
+
+#### 3维空间的位置编码设计
+
+如果我们继续用上面的思想（暂时不考虑全局单射，在有限范围内单射即可）。
+
+1. 平移合并性：$M(x_1+x_2,y_1+y_2,z_1+z_2)=M(x_1,y_1,z_1)M(x_2,y_2,z_2)$
+    - 交换性，$M(x_1+x_2,y_1+y_2,z_1+z_2)=M(x_2+x_1,y_2+y_1,z_2+z_1) \implies M(x_1,y_1,z_1)M(x_2,y_2,z_2)=M(x_2,y_2,z_2)M(x_1,y_1,z_1)$
+2. 可逆性：$q'=M(x,y,z)q$ 和 $M(x,y,z)^{-1}q'=q$
+    - $M(-x,-y,-z)=M(x,y,z)^{-1}$
+    - $M(0,0,0)=I$
+3. 正交性：变换矩阵是方阵，且$M(x,y,z)^T M(x,y,z)=I$，保证注意力相对不变性
+
+如果 $f(x)$ 和 $y$ 无关则有
+
+$$
+\frac{\partial f(x)}{\partial y} =0
+$$
+
+因为
+
+$$
+M(x,y,z)M(0,0,0)=M(x,y,z)
+$$
+
+所以有
+
+$$
+\begin{align}
+    \frac{\partial M(x,y,z)M(0,0,0)}{\partial x}=\frac{\partial M(x,y,z)}{\partial x}=M(x,y,z)M'_x(0,0,0) \\
+    \frac{\partial M(x,y,z)M(0,0,0)}{\partial y}=\frac{\partial M(x,y,z)}{\partial y}=M(x,y,z)M'_y(0,0,0) \\
+    \frac{\partial M(x,y,z)M(0,0,0)}{\partial z}=\frac{\partial M(x,y,z)}{\partial z}=M(x,y,z)M'_z(0,0,0)
+\end{align}
+$$
+
+得到 $A=M'_x(0,0,0),B=M'_y(0,0,0),C=M'_z(0,0,0)$ 都是反对称矩阵。
+
+因为 $M(x,0,0)M(0,y,0)=M(0,y,0)M(x,0,0)$，对x求偏导得（这是两个函数相乘的形式，用导数计算规则即可，$M'_x$ 特指对x的偏导）
+
+$$
+\begin{aligned}
+    \text{左边}=\frac{\partial M(x,0,0)M(0,y,0)}{\partial x}=M'_x(x,0,0)M(0,y,0) \\
+    \text{右边}=\frac{\partial M(0,y,0)M(x,0,0)}{\partial x}=M'_x(0,y,0)M(x,0,0)
+\end{aligned}
+$$
+
+得到
+
+$$
+M'_x(x,0,0)M(0,y,0)=M(0,y,0)M'_x(x,0,0)
+$$
+
+我们继续对 $y$ 求偏导最终得到
+
+$$
+M'_x(x,0,0)M'_y(0,y,0)=M'_y(0,y,0)M'_x(x,0,0)
+$$
+
+即 $AB=BA$，说明 A、B 不仅都是反对称矩阵，而且还必须相互交换，同理有 $AC=CA,BC=CB$，即：
+
+$$
+\begin{aligned}
+    A^T=-A,\quad B^T=-B,\quad C^T=-C \\
+    AB=BA,\quad AC=CA,\quad BC=CB
+\end{aligned}
+$$
+
+这里我们可以发现，和1维距离变换很类似了，至少我们可以知道 A、B、C 三个矩阵都能进行正交旋转分解。如果我们能证明对于任意的Q均有
 
 ### Attention 对历史序列的并行化
 
