@@ -535,7 +535,7 @@ $$
 A=Q^T D Q
 $$
 
-其中 Q 为正交矩阵，
+Q 为正交矩阵，
 
 $$
 D=
@@ -547,6 +547,8 @@ D=
 0_{n-2m}
 \right)
 $$
+
+_注意：反对称矩阵分块对角化的Q和D是有条件的，但是我们下面的推导只依赖结构而不依赖Q和D的具体解_
 
 因为
 
@@ -644,7 +646,7 @@ $$
     M(x)=Q^T\begin{bmatrix}R(d_1x)&&&\\&R(d_2x)&&\\&&\ddots&\\&&&I_{n-2m}\end{bmatrix}Q
 $$
 
-$Q^T A Q$ 表示对矩阵中的行向量进行正交基变换，Q是列存储的基向量（模长为1），如果 $Q=I$ 时，就是下一章提到的 RoPE 编码了，对于 $a \ne b$ ，只要两个变换矩阵有 $(\theta_{a1},\theta_{a2},\dots,\theta_{an}) \ne (\theta_{b1},\theta_{b2},\dots,\theta_{bn})$，只要序列不全等即可。
+如果 $A$ 已经是标准分块形式，可以取 $Q=I$，这就是下一章提到的 RoPE 编码了，对于 $a \ne b$ ，只要两个变换矩阵有 $(\theta_{a1},\theta_{a2},\dots,\theta_{an}) \ne (\theta_{b1},\theta_{b2},\dots,\theta_{bn})$，只要序列不全等即可保证单射。
 
 #### 3维空间的位置编码设计
 
@@ -711,7 +713,156 @@ $$
 \end{aligned}
 $$
 
-这里我们可以发现，和1维距离变换很类似了，至少我们可以知道 A、B、C 三个矩阵都能进行正交旋转分解。如果我们能证明对于任意的Q均有
+这里我们可以发现，和1维距离变换很类似了，并且任意正交矩阵 $Q$ 均有 $Q^T $，我们可以知道 A、B、C 三个矩阵都能进行正交旋转分解，即
+
+$$
+\begin{aligned}
+    Q_A^T D_a Q_A=A \\
+    Q_B^T D_b Q_B=B \\
+    Q_C^T D_c Q_C=C
+\end{aligned}
+$$
+
+因为 $AB=BA$，所以存在一个正交矩阵 $Q=Q_A=Q_B$ 能同时对 $A$、$B$ 进行正交分块对角化，因为 $AB=BA,\quad AC=CA,\quad BC=CB$，所以存在一个正交矩阵Q能同时对A、B、C进行正交分块对角化，即
+
+$$
+\begin{aligned}
+    Q^T D_a Q=A \\
+    Q^T D_b Q=B \\
+    Q^T D_c Q=C
+\end{aligned}
+$$
+
+同样的套路，我们令 $N(x,y,z)=QM(x,y,z)Q^T$，然后从 $D_a,D_b,D_c$ 各取一个块，得到
+
+$$
+\begin{aligned}
+    \begin{bmatrix}
+        a'_x & b'_x \\
+        c'_x & d'_x
+    \end{bmatrix}
+    =
+    \begin{bmatrix}
+        d_{ai} b & -d_{ai} a \\
+        d_{ai} d & -d_{ai} c
+    \end{bmatrix} \\
+
+    \begin{bmatrix}
+        a'_y & b'_y \\
+        c'_y & d'_y
+    \end{bmatrix}
+    =
+    \begin{bmatrix}
+        d_{bi} b & -d_{bi} a \\
+        d_{bi} d & -d_{bi} c
+    \end{bmatrix} \\
+
+    \begin{bmatrix}
+        a'_z & b'_z \\
+        c'_z & d'_z
+    \end{bmatrix}
+    =
+    \begin{bmatrix}
+        d_{ci} b & -d_{ci} a \\
+        d_{ci} d & -d_{ci} c
+    \end{bmatrix}
+\end{aligned}
+$$
+
+于是得到有12个方程组成的微分方程组即：
+
+$$
+\begin{cases}
+    a_x=d_{ai}b\\
+    b_x=-d_{ai}a\\
+    c_x=d_{ai}d\\
+    d_x=-d_{ai}c\\
+    a_y=d_{bi}b\\
+    b_y=-d_{bi}a\\
+    c_y=d_{bi}d\\
+    d_y=-d_{bi}c\\
+    a_z=d_{ci}b\\
+    b_z=-d_{ci}a\\
+    c_z=d_{ci}d\\
+    d_z=-d_{ci}c
+\end{cases}
+$$
+
+结合
+
+$$
+N_i(0,0,0)=I_2 \qquad I_2\text{表示2阶单位矩阵}
+$$
+
+同样的，方程组中 a、b是一组，c、d是一组，我们先解和a、b相关的方程组，即
+
+$$
+\begin{cases}
+    a_x=d_{ai}b\\
+    b_x=-d_{ai}a\\
+    a_y=d_{bi}b\\
+    b_y=-d_{bi}a\\
+    a_z=d_{ci}b\\
+    b_z=-d_{ci}a\\
+\end{cases}
+$$
+
+为了简化记号，令：
+
+$$
+\alpha=d_{ai},\quad
+\beta=d_{bi},\quad
+\gamma=d_{ci}.
+$$
+
+于是方程组为：
+
+$$
+\begin{cases}
+a_x=\alpha b\\
+b_x=-\alpha a\\
+a_y=\beta b\\
+b_y=-\beta a\\
+a_z=\gamma b\\
+b_z=-\gamma a
+\end{cases}
+$$
+
+完整的二阶偏导数关系为
+
+$$
+\begin{cases}
+    a_{xx}=-\alpha^2a\\
+    a_{yy}=-\beta^2a\\
+    a_{zz}=-\gamma^2a\\
+    a_{xy}=-\alpha\beta a\\
+    a_{xz}=-\alpha\gamma a\\
+    a_{yz}=-\beta\gamma a
+\end{cases}
+$$
+
+结合 $a(0,0,0)=1$ 最终得到 $a(x,y,z)=\cos(\alpha x+\beta y+\gamma z)$，依次解出 b、c、d，得到
+
+$$
+N(x,y,z)=\operatorname{diag}
+\left(
+\begin{bmatrix} \cos(\alpha x+\beta y+\gamma z)&-\sin(\alpha x+\beta y+\gamma z)\\ \sin(\alpha x+\beta y+\gamma z)&\cos(\alpha x+\beta y+\gamma z) \end{bmatrix},
+\dots,
+I_{n-2m}
+\right)
+$$
+
+其中：
+
+1. 不同二维块的 $\alpha_i,\beta_i,\gamma_i$ 可以不同。
+2. 同一个二维块中，三个系数分别对应 $x,y,z$ 三个方向，不要求彼此相等。
+3. 最后的 $I_{n-2m}$ 对应三个生成矩阵共同的零空间，因此这些维度不会随位置发生旋转。
+
+回到原始基下：
+
+$$
+    M(x,y,z)=Q^TN(x,y,z)Q
+$$
 
 ### Attention 对历史序列的并行化
 
