@@ -30,7 +30,7 @@ $$
 \times v
 $$
 
-这和我们在Attention这一章的3维位置编码推导的形式一致了，只要小心设计不同分块的旋转频率等参数，就能保证单射性。
+这和我们在Attention这一章的3维位置编码推导的形式一致了，只要小心设计不同分块的旋转频率等参数，就能保证单射性
 
 $$
 \theta_x+\theta_y = \frac{\alpha_i x + \beta_i y}{10000^{i/d_{\text{model}}}}
@@ -38,3 +38,5 @@ $$
 
 1. $\alpha_i, \beta_i$ 为代数数（例如有理数或整数）；
 2. 至少存在两个不同的分块 $i \neq j$，使得 $(\alpha_i, \beta_i)$ 与 $(\alpha_j, \beta_j)$ 不成比例，即 $\alpha_i \beta_j - \alpha_j \beta_i \neq 0$。
+
+比如取 $\alpha=i,\beta=i+1$ 就行
