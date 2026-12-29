@@ -446,7 +446,7 @@ $$
 则
 
 $$
-R'(x)=
+M'(x)=
     \begin{bmatrix}
         a'&b'\\
         c'&d'
@@ -548,7 +548,7 @@ D=
 \right)
 $$
 
-_注意：反对称矩阵分块对角化的Q和D是有条件的，但是我们下面的推导只依赖结构而不依赖Q和D的具体解_
+_注意：反对称矩阵分块对角化的Q和D是根据M得到的，不是任取Q和D都成立，但是我们下面的推导只依赖结构而不依赖Q和D的具体解_
 
 因为
 
@@ -646,7 +646,7 @@ $$
     M(x)=Q^T\begin{bmatrix}R(d_1x)&&&\\&R(d_2x)&&\\&&\ddots&\\&&&I_{n-2m}\end{bmatrix}Q
 $$
 
-如果 $A$ 已经是标准分块形式，可以取 $Q=I$，这就是下一章提到的 RoPE 编码了，对于 $a \ne b$ ，只要两个变换矩阵有 $(\theta_{a1},\theta_{a2},\dots,\theta_{an}) \ne (\theta_{b1},\theta_{b2},\dots,\theta_{bn})$，只要序列不全等即可保证单射。
+如果我们直接把 $M(x)$ 构造为标准分块旋转矩阵，就相当于在当前坐标系下已经分块对角化了，此时取 $Q=I$ 即可（即 $M(x)=N(x)$），这正是 RoPE 的标准形式。对于 $a \ne b$ ，只要两个变换矩阵有 $(\theta_{a1},\theta_{a2},\dots,\theta_{an}) \ne (\theta_{b1},\theta_{b2},\dots,\theta_{bn})$，只要序列不全等即可保证单射。
 
 #### 3维空间的位置编码设计
 
@@ -773,18 +773,18 @@ $$
 
 $$
 \begin{cases}
-    a_x=d_{ai}b\\
-    b_x=-d_{ai}a\\
-    c_x=d_{ai}d\\
-    d_x=-d_{ai}c\\
-    a_y=d_{bi}b\\
-    b_y=-d_{bi}a\\
-    c_y=d_{bi}d\\
-    d_y=-d_{bi}c\\
-    a_z=d_{ci}b\\
-    b_z=-d_{ci}a\\
-    c_z=d_{ci}d\\
-    d_z=-d_{ci}c
+    a'_x=d_{ai}b\\
+    b'_x=-d_{ai}a\\
+    c'_x=d_{ai}d\\
+    d'_x=-d_{ai}c\\
+    a'_y=d_{bi}b\\
+    b'_y=-d_{bi}a\\
+    c'_y=d_{bi}d\\
+    d'_y=-d_{bi}c\\
+    a'_z=d_{ci}b\\
+    b'_z=-d_{ci}a\\
+    c'_z=d_{ci}d\\
+    d'_z=-d_{ci}c
 \end{cases}
 $$
 
@@ -798,12 +798,12 @@ $$
 
 $$
 \begin{cases}
-    a_x=d_{ai}b\\
-    b_x=-d_{ai}a\\
-    a_y=d_{bi}b\\
-    b_y=-d_{bi}a\\
-    a_z=d_{ci}b\\
-    b_z=-d_{ci}a\\
+    a'_x=d_{ai}b\\
+    b'_x=-d_{ai}a\\
+    a'_y=d_{bi}b\\
+    b'_y=-d_{bi}a\\
+    a'_z=d_{ci}b\\
+    b'_z=-d_{ci}a\\
 \end{cases}
 $$
 
@@ -819,12 +819,12 @@ $$
 
 $$
 \begin{cases}
-a_x=\alpha b\\
-b_x=-\alpha a\\
-a_y=\beta b\\
-b_y=-\beta a\\
-a_z=\gamma b\\
-b_z=-\gamma a
+a'_x=\alpha b\\
+b'_x=-\alpha a\\
+a'_y=\beta b\\
+b'_y=-\beta a\\
+a'_z=\gamma b\\
+b'_z=-\gamma a
 \end{cases}
 $$
 
@@ -832,12 +832,12 @@ $$
 
 $$
 \begin{cases}
-    a_{xx}=-\alpha^2a\\
-    a_{yy}=-\beta^2a\\
-    a_{zz}=-\gamma^2a\\
-    a_{xy}=-\alpha\beta a\\
-    a_{xz}=-\alpha\gamma a\\
-    a_{yz}=-\beta\gamma a
+    a'_{xx}=-\alpha^2a\\
+    a'_{yy}=-\beta^2a\\
+    a'_{zz}=-\gamma^2a\\
+    a'_{xy}=-\alpha\beta a\\
+    a'_{xz}=-\alpha\gamma a\\
+    a'_{yz}=-\beta\gamma a
 \end{cases}
 $$
 
@@ -863,6 +863,8 @@ $$
 $$
     M(x,y,z)=Q^TN(x,y,z)Q
 $$
+
+同样的若直接将 $M(x,y,z)$ 设为各 $2\times 2$ 块各自绕对应方向旋转的标准分块形式，则无需额外做基变换，可取 $Q=I$，此时 $M(x,y,z)=N(x,y,z)$。
 
 ### Attention 对历史序列的并行化
 
